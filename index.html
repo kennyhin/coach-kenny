@@ -3,27 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Coach Kenny Hin — PE teacher, Athletic Director &amp; builder</title>
-  <meta name="description" content="Kenny Hin is a K-5 PE teacher and Athletic Director in Henderson, Nevada who builds the tools his school runs on with AI: AthleticOS, Roll Call, Extra Innings, PRF Generator and more." />
+  <title>Resource Hub — tools and resources for teachers and staff</title>
+  <meta name="description" content="A hub of school resources and tools for teachers and staff: athletics, scheduling, space reservations, PE fitness, reimbursements and purchase requests." />
   <meta name="theme-color" content="#07090d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Coach Kenny" />
+  <meta name="apple-mobile-web-app-title" content="Resource Hub" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://coachkenny.org/" />
-  <meta property="og:title" content="Coach Kenny Hin — PE teacher, Athletic Director &amp; builder" />
-  <meta property="og:description" content="K-5 PE teacher and Athletic Director building the tools his school runs on, with AI." />
+  <meta property="og:title" content="Resource Hub — tools and resources for teachers and staff" />
+  <meta property="og:description" content="A hub of school resources and tools for teachers and staff." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:site" content="@knyhin" />
-  <meta name="twitter:creator" content="@knyhin" />
   <link rel="canonical" href="https://coachkenny.org/" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>document.documentElement.classList.add('js');</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* ============================================================
        TOKENS
@@ -43,8 +40,8 @@
       --violet:    #8b7bff;
       --orange:    #ff8a3d;
       --orange-2:  #ffb057;
-      --radius:    20px;
-      --nav-h:     64px;
+      --radius:    18px;
+      --nav-h:     60px;
       --ease:      cubic-bezier(.2,.7,.2,1);
       --display:   'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
       --body:      'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -73,7 +70,8 @@
     }
     .skip-link {
       position: fixed; top: 10px; left: 10px; z-index: 100;
-      padding: 12px 18px; border-radius: 10px;
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0 18px; border-radius: 10px;
       background: var(--orange); color: #0b0d12; font-weight: 700; text-decoration: none;
       transform: translateY(-160%); transition: transform .2s var(--ease);
     }
@@ -81,7 +79,6 @@
 
     .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
     .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .icon-fill { fill: currentColor; stroke: none; }
 
     /* ============================================================
        BUTTONS
@@ -98,16 +95,10 @@
     .btn-primary {
       background: linear-gradient(135deg, var(--orange-2), var(--orange));
       color: #0b0d12;
-      box-shadow: 0 10px 30px -10px rgba(255,138,61,.7);
+      box-shadow: 0 8px 24px -12px rgba(255,138,61,.55);
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -12px rgba(255,138,61,.85); }
-    .btn-primary:hover .icon { transform: translateX(3px); }
-    .btn-ghost {
-      background: rgba(255,255,255,.06); color: var(--text);
-      border-color: rgba(255,255,255,.22);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    }
-    .btn-ghost:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); transform: translateY(-2px); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 30px -12px rgba(255,138,61,.7); }
+    .btn-primary:hover .icon { transform: translateY(2px); }
 
     /* ============================================================
        NAV
@@ -115,121 +106,46 @@
     .site-nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 50;
       height: var(--nav-h);
-      transition: background-color .3s, border-color .3s, -webkit-backdrop-filter .3s, backdrop-filter .3s;
       border-bottom: 1px solid transparent;
+      transition: background-color .3s, border-color .3s;
     }
-    .site-nav.is-scrolled,
-    .site-nav.is-open {
-      background: rgba(7,9,13,.78);
-      -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px);
+    .site-nav.is-scrolled {
+      background: rgba(7,9,13,.86);
+      -webkit-backdrop-filter: saturate(1.3) blur(14px); backdrop-filter: saturate(1.3) blur(14px);
       border-bottom-color: var(--line);
     }
-    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .wordmark {
       display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
-      font-family: var(--display); font-weight: 800; font-size: 22px;
-      letter-spacing: .04em; text-transform: uppercase; text-decoration: none; color: #fff;
+      font-size: 15px; font-weight: 600; text-decoration: none; color: var(--text);
+      white-space: nowrap;
     }
     .wordmark-mark {
-      width: 32px; height: 32px; border-radius: 9px;
+      width: 30px; height: 30px; border-radius: 8px;
       display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--blue-2), var(--violet) 55%, var(--orange));
-      font-size: 15px; letter-spacing: 0; color: #fff;
+      background: linear-gradient(135deg, var(--blue-2), var(--violet) 60%, var(--orange));
+      font-family: var(--display); font-weight: 800; font-size: 14px; letter-spacing: 0; color: #fff;
     }
-    .nav-toggle {
-      width: 44px; height: 44px; border-radius: 12px;
-      display: grid; place-items: center;
-      background: rgba(255,255,255,.06); border: 1px solid var(--line-2); cursor: pointer;
+    .nav-links { display: flex; align-items: center; gap: 2px; list-style: none; }
+    .nav-links a {
+      display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+      padding: 0 10px; border-radius: 10px;
+      font-size: 15px; font-weight: 500; color: var(--muted); text-decoration: none;
+      transition: color .2s, background-color .2s;
     }
-    .nav-toggle-bars { position: relative; width: 18px; height: 12px; }
-    .nav-toggle-bars span {
-      position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: #fff;
-      transition: transform .3s var(--ease), opacity .2s, top .3s var(--ease);
-    }
-    .nav-toggle-bars span:nth-child(1) { top: 0; }
-    .nav-toggle-bars span:nth-child(2) { top: 5px; }
-    .nav-toggle-bars span:nth-child(3) { top: 10px; }
-    .site-nav.is-open .nav-toggle-bars span:nth-child(1) { top: 5px; transform: rotate(45deg); }
-    .site-nav.is-open .nav-toggle-bars span:nth-child(2) { opacity: 0; }
-    .site-nav.is-open .nav-toggle-bars span:nth-child(3) { top: 5px; transform: rotate(-45deg); }
-
-    .nav-menu {
-      position: absolute; top: var(--nav-h); left: 0; right: 0;
-      display: none; flex-direction: column;
-      padding: 8px var(--gutter) 20px;
-      background: rgba(7,9,13,.96);
-      border-bottom: 1px solid var(--line);
-      list-style: none;
-    }
-    .site-nav.is-open .nav-menu { display: flex; animation: menu-in .3s var(--ease); }
-    @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-    .nav-menu a {
-      display: flex; align-items: center; gap: 10px; min-height: 52px;
-      font-family: var(--display); font-size: 24px; font-weight: 700;
-      letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--muted);
-      border-bottom: 1px solid var(--line);
-      transition: color .2s;
-    }
-    .nav-menu li:last-child a { border-bottom: 0; }
-    .nav-menu a:hover, .nav-menu a.is-active { color: #fff; }
-    .nav-menu .nav-x { color: #fff; }
-
-    @media (min-width: 760px) {
-      .nav-toggle { display: none; }
-      .nav-menu {
-        position: static; display: flex; flex-direction: row; align-items: center; gap: 4px;
-        padding: 0; background: none; border: 0;
-      }
-      .nav-menu a {
-        min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px;
-        font-size: 16px; letter-spacing: .12em;
-        position: relative;
-      }
-      .nav-menu a::after {
-        content: ''; position: absolute; left: 14px; right: 14px; bottom: 8px; height: 2px; border-radius: 2px;
-        background: linear-gradient(90deg, var(--blue), var(--orange));
-        transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease);
-      }
-      .nav-menu a:hover::after, .nav-menu a.is-active::after { transform: scaleX(1); }
-      .nav-menu .nav-x {
-        width: 44px; padding: 0; justify-content: center; margin-left: 8px;
-        background: rgba(255,255,255,.06); border: 1px solid var(--line-2);
-      }
-      .nav-menu .nav-x::after { display: none; }
-      .nav-menu .nav-x:hover { background: rgba(255,255,255,.14); }
-      .nav-x-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
-    }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.06); }
 
     /* ============================================================
        HERO
        ============================================================ */
     .hero {
       position: relative; isolation: isolate;
-      min-height: 100vh; min-height: 100svh;
+      min-height: 55vh; min-height: 55svh;
       display: flex; align-items: center;
-      padding: calc(var(--nav-h) + 40px) 0 96px;
+      padding: calc(var(--nav-h) + 32px) 0 56px;
       overflow: hidden;
-      background: var(--bg);
+      background: radial-gradient(120% 80% at 30% 0%, #0d1628 0%, var(--bg) 70%);
     }
-    /* Animated gradient fallback that sits under the video */
-    .hero-bg { position: absolute; inset: 0; z-index: -3; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #0d1830 0%, var(--bg) 70%); }
-    .hero-bg::before, .hero-bg::after {
-      content: ''; position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%;
-      will-change: transform;
-    }
-    .hero-bg::before {
-      top: -35vmax; left: -30vmax;
-      background: radial-gradient(circle, rgba(47,123,255,.45) 0%, rgba(47,123,255,0) 62%);
-      animation: drift-a 18s ease-in-out infinite alternate;
-    }
-    .hero-bg::after {
-      bottom: -40vmax; right: -30vmax;
-      background: radial-gradient(circle, rgba(255,138,61,.32) 0%, rgba(255,138,61,0) 60%);
-      animation: drift-b 22s ease-in-out infinite alternate;
-    }
-    @keyframes drift-a { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(18vmax, 12vmax, 0) scale(1.15); } }
-    @keyframes drift-b { from { transform: translate3d(0,0,0) scale(1.1); } to { transform: translate3d(-16vmax, -10vmax, 0) scale(.95); } }
-
     .hero-video {
       position: absolute; inset: 0; z-index: -2;
       width: 100%; height: 100%; object-fit: cover;
@@ -238,375 +154,171 @@
     .hero-overlay {
       position: absolute; inset: 0; z-index: -1;
       background:
-        radial-gradient(90% 70% at 15% 60%, rgba(7,9,13,.55) 0%, rgba(7,9,13,0) 70%),
-        linear-gradient(180deg, rgba(7,9,13,.70) 0%, rgba(7,9,13,.35) 35%, rgba(7,9,13,.55) 70%, var(--bg) 100%);
+        linear-gradient(180deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.74) 45%, rgba(7,9,13,.84) 80%, var(--bg) 100%);
     }
     .hero-content { position: relative; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 10px;
-      font-family: var(--display); font-size: 15px; font-weight: 700;
-      letter-spacing: .22em; text-transform: uppercase; color: var(--orange-2);
-    }
-    .eyebrow::before { content: ''; width: 28px; height: 2px; border-radius: 2px; background: currentColor; }
     .hero-title {
-      margin: 18px 0 20px;
-      font-family: var(--display); font-weight: 900;
-      font-size: clamp(76px, 22vw, 200px);
-      line-height: .84; letter-spacing: -.005em; text-transform: uppercase; color: #fff;
-    }
-    .hero-title span { display: block; }
-    .grad-text {
-      background: linear-gradient(100deg, var(--blue) 0%, var(--violet) 45%, var(--orange) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+      font-family: var(--display); font-weight: 800;
+      font-size: clamp(48px, 13vw, 84px);
+      line-height: .95; letter-spacing: .01em; text-transform: uppercase; color: #fff;
     }
     .hero-lede {
-      max-width: 34ch;
-      font-size: clamp(18px, 4.6vw, 24px); line-height: 1.45; font-weight: 500;
-      color: #dfe4ec;
+      margin-top: 14px; max-width: 40ch;
+      font-size: clamp(17px, 4.4vw, 20px); line-height: 1.5;
+      color: #d4dae4;
     }
-    .hero-lede strong { color: #fff; font-weight: 700; }
-    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-    .hero-ctas .btn { flex: 1 1 200px; }
-    @media (min-width: 560px) { .hero-ctas .btn { flex: 0 0 auto; } }
-
-    .scroll-cue {
-      position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
-      width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; color: var(--muted);
-      border: 1px solid var(--line-2); text-decoration: none;
-      transition: color .2s, border-color .2s;
-    }
-    .scroll-cue:hover { color: #fff; border-color: rgba(255,255,255,.4); }
-    .scroll-cue .icon { animation: bob 2.2s ease-in-out infinite; }
-    @keyframes bob { 0%,100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-
-    /* Hero entrance */
-    .js .enter { opacity: 0; transform: translateY(24px); animation: enter .9s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 110ms + 120ms); }
-    @keyframes enter { to { opacity: 1; transform: none; } }
+    .hero-cta { margin-top: 28px; }
 
     /* ============================================================
        SECTIONS
        ============================================================ */
-    .section { position: relative; padding: 88px 0; }
-    .section-head { margin-bottom: 40px; max-width: 720px; }
+    .section { position: relative; padding: 64px 0; }
+    .section-head { margin-bottom: 28px; max-width: 720px; }
     .section-title {
-      margin-top: 14px;
-      font-family: var(--display); font-weight: 900;
-      font-size: clamp(44px, 11vw, 88px); line-height: .92;
-      text-transform: uppercase; letter-spacing: -.005em; color: #fff;
+      font-family: var(--display); font-weight: 800;
+      font-size: clamp(36px, 9vw, 52px); line-height: 1;
+      text-transform: uppercase; letter-spacing: .01em; color: #fff;
     }
-    .section-sub { margin-top: 16px; font-size: 17px; color: var(--muted); max-width: 56ch; }
+    .section-sub { margin-top: 10px; font-size: 17px; color: var(--muted); max-width: 56ch; }
 
-    /* Reveal on scroll */
-    .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
-    .js .reveal.is-visible { opacity: 1; transform: none; }
-
-    /* ============================================================
-       ABOUT
-       ============================================================ */
-    .about { padding-top: 56px; }
-    .about-grid { display: grid; gap: 36px; align-items: center; }
-    .portrait {
-      position: relative; width: 100%; max-width: 360px; aspect-ratio: 4 / 5; margin-inline: auto;
-      border-radius: 28px; overflow: hidden;
-      background: linear-gradient(150deg, #13233f 0%, #1a1636 50%, #3a1d10 100%);
-      border: 1px solid var(--line-2);
-      box-shadow: 0 30px 80px -30px rgba(47,123,255,.45);
-    }
-    .portrait::before {
-      content: ''; position: absolute; inset: -1px;
-      background:
-        radial-gradient(60% 50% at 25% 20%, rgba(77,163,255,.45), transparent 70%),
-        radial-gradient(60% 50% at 80% 85%, rgba(255,138,61,.4), transparent 70%);
-    }
-    .portrait img { position: relative; width: 100%; height: 100%; object-fit: cover; }
-    .monogram {
-      position: absolute; inset: 0; display: grid; place-items: center;
-    }
-    .monogram-ring {
-      width: 62%; aspect-ratio: 1; border-radius: 50%;
-      display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--blue-2), var(--violet) 50%, var(--orange));
-      box-shadow: 0 0 0 10px rgba(255,255,255,.04), 0 20px 60px -10px rgba(0,0,0,.6);
-    }
-    .monogram-ring span {
-      font-family: var(--display); font-weight: 900; font-size: clamp(64px, 18vw, 110px);
-      letter-spacing: .02em; color: #fff; line-height: 1;
-      text-shadow: 0 4px 24px rgba(0,0,0,.25);
-    }
-    .portrait-caption {
-      position: absolute; left: 16px; right: 16px; bottom: 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 12px 14px; border-radius: 14px;
-      background: rgba(7,9,13,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-      border: 1px solid var(--line);
-      font-size: 13px; color: var(--muted);
-    }
-    .portrait-caption strong { color: #fff; font-weight: 600; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 4px rgba(61,220,132,.18); flex: none; }
-
-    .about-copy p { font-size: 18px; color: var(--muted); margin-top: 16px; max-width: 60ch; }
-    .about-copy p strong { color: var(--text); font-weight: 600; }
-    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; list-style: none; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 10px;
-      min-height: 44px; padding: 0 16px; border-radius: 999px;
-      background: var(--surface); border: 1px solid var(--line-2);
-      font-family: var(--display); font-size: 17px; font-weight: 700;
-      letter-spacing: .08em; text-transform: uppercase; color: #fff;
-    }
-    .chip .icon { width: 18px; height: 18px; color: var(--blue); }
-    .chip:nth-child(2) .icon { color: var(--orange); }
-    .chip:nth-child(3) .icon { color: var(--violet); }
-
-    @media (min-width: 860px) {
-      .about-grid { grid-template-columns: 360px 1fr; gap: 64px; }
-    }
+    /* Gentle fade-up reveal. Only hidden once JS has set up the observer,
+       so content stays visible if scripts fail. */
+    .reveal-on .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
+    .reveal-on .reveal.is-visible { opacity: 1; transform: none; }
 
     /* ============================================================
-       WORK / PROJECT TILES
+       RESOURCES
        ============================================================ */
-    .work::before {
-      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-      background: radial-gradient(60% 40% at 80% 10%, rgba(47,123,255,.08), transparent 70%);
-    }
-    .tiles { list-style: none; display: grid; gap: 16px; grid-template-columns: 1fr; }
-    .tiles > li { display: flex; }
-    @media (min-width: 680px) {
-      .tiles { grid-template-columns: repeat(2, 1fr); }
-      .tiles > .tile-featured-item { grid-column: span 2; }
-    }
-    @media (min-width: 1080px) {
-      .tiles { grid-template-columns: repeat(3, 1fr); gap: 20px; }
-      .tiles > .tile-featured-item { grid-column: span 2; grid-row: span 2; }
+    .cards { list-style: none; display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1080px) { .cards { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+    @media (min-width: 640px) {
+      .card-wide { grid-column: 1 / -1; }
+      .card-wide .logins { grid-template-columns: repeat(3, 1fr); }
     }
 
-    .tile {
-      --rx: 0deg; --ry: 0deg; --ty: 0px; --mx: 50%; --my: 0%;
-      position: relative; isolation: isolate; overflow: hidden;
-      display: flex; flex-direction: column; width: 100%;
-      min-height: 210px; padding: 24px;
+    .card {
+      display: flex; flex-direction: column;
+      padding: 18px;
       border-radius: var(--radius);
       background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
       border: 1px solid var(--line);
-      color: inherit; text-decoration: none;
-      transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--ty));
-      transition: transform .45s var(--ease), border-color .3s, box-shadow .45s var(--ease);
+      transition: border-color .3s;
     }
-    .tile::before {
-      content: ''; position: absolute; inset: 0; z-index: -1;
-      background: radial-gradient(420px circle at var(--mx) var(--my), rgba(77,163,255,.16), transparent 45%);
-      opacity: 0; transition: opacity .3s;
-    }
-    .tile.is-tilting { transition: transform .12s linear, border-color .3s, box-shadow .45s var(--ease); }
-    a.tile:hover, a.tile:focus-visible, .tile-featured:hover {
-      --ty: -4px;
-      border-color: rgba(77,163,255,.38);
-      box-shadow: 0 24px 60px -24px rgba(47,123,255,.45), 0 8px 24px -12px rgba(0,0,0,.6);
-    }
-    a.tile:hover::before, .tile-featured:hover::before { opacity: 1; }
-    a.tile:focus-visible { outline-offset: 4px; }
+    .card:hover, .card:focus-within { border-color: var(--line-2); }
 
-    .tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: auto; }
-    .tile-icon {
-      width: 48px; height: 48px; border-radius: 14px;
+    .card-head {
+      display: flex; align-items: center; gap: 14px;
+      min-height: 48px;
+      color: #fff; text-decoration: none;
+    }
+    .card-title {
+      font-family: var(--display); font-weight: 700;
+      font-size: 24px; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase;
+    }
+    a.card-head { border-radius: 12px; }
+    a.card-head .card-title { transition: color .2s; }
+    a.card-head:hover .card-title { color: var(--blue); }
+    .card-arrow {
+      margin-left: auto; flex: none;
+      width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center; color: var(--dim);
+      border: 1px solid var(--line);
+      transition: color .2s, border-color .2s, background-color .2s;
+    }
+    .card-arrow .icon { width: 16px; height: 16px; }
+    a.card-head:hover .card-arrow { color: #fff; border-color: rgba(77,163,255,.5); background: rgba(77,163,255,.12); }
+
+    .card-icon {
+      width: 44px; height: 44px; border-radius: 12px; flex: none;
       display: grid; place-items: center; color: var(--blue);
-      background: linear-gradient(160deg, rgba(77,163,255,.18), rgba(77,163,255,.04));
-      border: 1px solid rgba(77,163,255,.22);
+      background: rgba(77,163,255,.1);
+      border: 1px solid rgba(77,163,255,.2);
     }
-    .tile-icon .icon { width: 22px; height: 22px; }
-    .tile-icon.warm { color: var(--orange); background: linear-gradient(160deg, rgba(255,138,61,.18), rgba(255,138,61,.04)); border-color: rgba(255,138,61,.24); }
-    .tile-icon.violet { color: var(--violet); background: linear-gradient(160deg, rgba(139,123,255,.2), rgba(139,123,255,.04)); border-color: rgba(139,123,255,.26); }
-    .tile-arrow {
-      width: 44px; height: 44px; border-radius: 50%; flex: none;
-      display: grid; place-items: center; color: var(--muted);
-      background: rgba(255,255,255,.04); border: 1px solid var(--line);
-      transition: background .3s, color .3s, border-color .3s, transform .3s var(--ease);
-    }
-    .tile-arrow .icon { width: 18px; height: 18px; }
-    a.tile:hover .tile-arrow, a.tile:focus-visible .tile-arrow {
-      background: linear-gradient(135deg, var(--orange-2), var(--orange)); border-color: transparent; color: #0b0d12;
-      transform: rotate(-8deg) scale(1.05);
-    }
-    .tile-tag {
-      display: inline-block; margin-top: 28px; margin-bottom: 8px;
-      font-family: var(--display); font-size: 13px; font-weight: 700;
-      letter-spacing: .18em; text-transform: uppercase; color: var(--orange-2);
-    }
-    .tile-title {
-      font-family: var(--display); font-weight: 800;
-      font-size: 32px; line-height: 1; letter-spacing: .01em; text-transform: uppercase; color: #fff;
-    }
-    .tile-desc { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .card-icon .icon { width: 22px; height: 22px; }
+    .card-icon.warm { color: var(--orange); background: rgba(255,138,61,.1); border-color: rgba(255,138,61,.22); }
+    .card-icon.violet { color: var(--violet); background: rgba(139,123,255,.12); border-color: rgba(139,123,255,.24); }
 
-    /* Featured: AthleticOS */
-    .tile-featured {
-      padding: 28px;
-      background:
-        radial-gradient(80% 60% at 100% 0%, rgba(255,138,61,.18), transparent 60%),
-        radial-gradient(90% 70% at 0% 100%, rgba(47,123,255,.24), transparent 60%),
-        linear-gradient(180deg, #111a2a 0%, #0b0f17 100%);
-      border-color: rgba(77,163,255,.26);
-    }
-    .featured-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      min-height: 32px; padding: 0 12px; border-radius: 999px;
-      background: rgba(255,138,61,.12); border: 1px solid rgba(255,138,61,.35);
-      font-family: var(--display); font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--orange-2);
-    }
-    .featured-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
-    .featured-screen {
-      position: relative; margin: 24px 0 4px; padding: 14px;
-      border-radius: 14px; border: 1px solid var(--line-2);
-      background: rgba(7,9,13,.55);
-      display: grid; grid-template-columns: 1fr; gap: 10px;
-    }
-    .fs-bar { display: flex; gap: 6px; }
-    .fs-bar i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.18); }
-    .fs-row { display: flex; align-items: center; gap: 10px; }
-    .fs-row b { flex: none; width: 28px; height: 28px; border-radius: 8px; background: rgba(77,163,255,.22); }
-    .fs-row:nth-child(3) b { background: rgba(255,138,61,.25); }
-    .fs-row:nth-child(4) b { background: rgba(139,123,255,.25); }
-    .fs-row span { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); }
-    .fs-row span:first-of-type { width: 45%; }
-    .fs-row span + span { width: 20%; margin-left: auto; background: rgba(77,163,255,.35); }
-    .fs-chart { display: none; align-items: flex-end; gap: 8px; height: 100%; min-height: 110px; padding: 6px 4px 0; }
-    .fs-chart i { flex: 1; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--blue), rgba(47,123,255,.15)); transform-origin: bottom; }
-    .fs-chart i:nth-child(1) { height: 40%; } .fs-chart i:nth-child(2) { height: 65%; }
-    .fs-chart i:nth-child(3) { height: 50%; } .fs-chart i:nth-child(4) { height: 85%; background: linear-gradient(180deg, var(--orange), rgba(255,138,61,.15)); }
-    .fs-chart i:nth-child(5) { height: 70%; } .fs-chart i:nth-child(6) { height: 95%; }
-    .js .reveal.is-visible .fs-chart i { animation: grow 1.1s var(--ease) both; }
-    .fs-chart i:nth-child(2) { animation-delay: .08s !important; } .fs-chart i:nth-child(3) { animation-delay: .16s !important; }
-    .fs-chart i:nth-child(4) { animation-delay: .24s !important; } .fs-chart i:nth-child(5) { animation-delay: .32s !important; }
-    .fs-chart i:nth-child(6) { animation-delay: .4s !important; }
-    @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-
-    .tile-featured .tile-title { font-size: clamp(44px, 12vw, 72px); }
-    .tile-featured .tile-desc { font-size: 16px; max-width: 48ch; }
-    .login-label {
-      margin-top: 24px; margin-bottom: 10px;
-      font-family: var(--display); font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--dim);
-    }
-    .logins { list-style: none; display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .logins { list-style: none; display: grid; gap: 8px; margin-top: 16px; }
     .login-btn {
       display: flex; align-items: center; gap: 12px;
-      min-height: 56px; padding: 0 16px; border-radius: 14px;
-      background: rgba(255,255,255,.05); border: 1px solid var(--line-2);
-      font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-      color: #fff; text-decoration: none;
-      transition: background .25s, border-color .25s, transform .25s var(--ease);
+      min-height: 48px; padding: 0 14px; border-radius: 12px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--line-2);
+      font-size: 15px; font-weight: 600; color: #fff; text-decoration: none;
+      transition: background-color .2s, border-color .2s;
     }
-    .login-btn .icon { color: var(--blue); }
-    .login-btn .icon:last-child { margin-left: auto; width: 16px; height: 16px; color: var(--dim); transition: transform .25s var(--ease), color .25s; }
-    .login-btn:hover { background: rgba(77,163,255,.14); border-color: rgba(77,163,255,.5); transform: translateY(-2px); }
-    .login-btn:hover .icon:last-child { color: #fff; transform: translate(2px,-2px); }
+    .login-btn .icon { width: 18px; height: 18px; color: var(--blue); }
+    .login-btn .icon:last-child { margin-left: auto; width: 16px; height: 16px; color: var(--dim); }
+    .login-btn:hover { background: rgba(77,163,255,.1); border-color: rgba(77,163,255,.45); }
     .login-btn.coach .icon:first-child { color: var(--orange); }
-    .login-btn.coach:hover { background: rgba(255,138,61,.14); border-color: rgba(255,138,61,.5); }
     .login-btn.teacher .icon:first-child { color: var(--violet); }
-    .login-btn.teacher:hover { background: rgba(139,123,255,.16); border-color: rgba(139,123,255,.5); }
 
-    @media (min-width: 480px) {
-      .logins { grid-template-columns: repeat(3, 1fr); }
-      .login-btn { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 14px 16px; min-height: 92px; position: relative; line-height: 1.1; }
-      .login-btn .icon:last-child { position: absolute; top: 14px; right: 14px; }
+    .card-line {
+      margin-top: auto; padding-top: 16px;
+      font-size: 15px; line-height: 1.5; color: var(--muted);
     }
-    @media (min-width: 1080px) {
-      .tile-featured { padding: 36px; }
-      .featured-screen { grid-template-columns: 1.3fr 1fr; gap: 18px; padding: 18px; }
-      .fs-list { display: grid; gap: 10px; align-content: start; }
-      .fs-chart { display: flex; }
+    .card-toggle {
+      display: none;
+      align-self: flex-start; align-items: center; gap: 6px;
+      min-height: 44px; min-width: 44px; margin-top: 8px; margin-left: -10px; padding: 0 10px;
+      border-radius: 10px; border: 0; background: none; cursor: pointer;
+      font-size: 14px; font-weight: 600; color: var(--dim);
+      transition: color .2s, background-color .2s;
     }
+    .card-toggle:hover { color: #fff; background: rgba(255,255,255,.05); }
+    .card-toggle .icon { width: 16px; height: 16px; transition: transform .3s var(--ease); }
+    .card-toggle[aria-expanded="true"] { color: var(--text); }
+    .card-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 
-    .work-foot { margin-top: 28px; display: flex; justify-content: center; }
+    .card-details ul {
+      list-style: none; display: grid; gap: 6px;
+      padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--line);
+    }
+    .card-details li {
+      position: relative; padding-left: 16px;
+      font-size: 14px; line-height: 1.5; color: var(--muted);
+    }
+    .card-details li::before {
+      content: ''; position: absolute; left: 2px; top: .62em;
+      width: 5px; height: 5px; border-radius: 50%; background: var(--dim);
+    }
+    /* With JS: details collapse behind the toggle. Without JS: always shown. */
+    .enhanced .card-toggle { display: inline-flex; }
+    .enhanced .card-details {
+      display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+      transition: grid-template-rows .35s var(--ease), opacity .25s ease, visibility 0s linear .35s;
+    }
+    .enhanced .card-details.is-open {
+      grid-template-rows: 1fr; opacity: 1; visibility: visible;
+      transition: grid-template-rows .35s var(--ease), opacity .3s ease .05s, visibility 0s;
+    }
+    .card-details-inner { overflow: hidden; min-height: 0; }
+    .card-details-inner ul { padding-bottom: 4px; }
+
+    .after-grid { margin-top: 24px; display: flex; justify-content: center; }
     .quiet-link {
       display: inline-flex; align-items: center; gap: 8px;
-      min-height: 44px; padding: 0 16px; border-radius: 999px;
-      font-family: var(--display); font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      min-height: 44px; padding: 0 14px; border-radius: 999px;
+      font-size: 14px; font-weight: 500;
       color: var(--dim); text-decoration: none; border: 1px solid var(--line);
-      transition: color .2s, border-color .2s, background .2s;
+      transition: color .2s, border-color .2s;
     }
     .quiet-link .icon { width: 16px; height: 16px; }
-    .quiet-link:hover { color: #fff; border-color: var(--line-2); background: rgba(255,255,255,.04); }
-
-    /* ============================================================
-       CREATOR
-       ============================================================ */
-    .creator-card {
-      position: relative; isolation: isolate; overflow: hidden;
-      border-radius: 32px; padding: 40px 24px;
-      border: 1px solid var(--line-2);
-      background:
-        radial-gradient(70% 80% at 0% 0%, rgba(47,123,255,.28), transparent 60%),
-        radial-gradient(70% 80% at 100% 100%, rgba(255,138,61,.24), transparent 60%),
-        var(--bg-2);
-    }
-    .creator-card::after {
-      content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35;
-      background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-      background-size: 44px 44px;
-      -webkit-mask-image: radial-gradient(80% 70% at 50% 50%, #000 20%, transparent 80%);
-      mask-image: radial-gradient(80% 70% at 50% 50%, #000 20%, transparent 80%);
-    }
-    .creator-grid { display: grid; gap: 36px; align-items: center; }
-    .creator-handle {
-      display: inline-flex; align-items: center; gap: 10px; margin-top: 8px;
-      font-family: var(--display); font-weight: 800; font-size: clamp(28px, 7vw, 40px); letter-spacing: .02em; color: #fff;
-    }
-    .creator-handle .icon { width: 26px; height: 26px; }
-    .creator-copy p { margin-top: 16px; font-size: 18px; color: var(--muted); max-width: 52ch; }
-    .btn-x {
-      margin-top: 28px; min-height: 64px; padding: 0 32px; width: 100%;
-      font-size: 22px;
-      background: #fff; color: #07090d;
-      box-shadow: 0 16px 40px -16px rgba(255,255,255,.45);
-    }
-    .btn-x .icon { width: 20px; height: 20px; }
-    .btn-x:hover { transform: translateY(-3px); box-shadow: 0 24px 50px -16px rgba(77,163,255,.6); }
-    @media (min-width: 560px) { .btn-x { width: auto; } }
-
-    .topics { list-style: none; display: grid; gap: 12px; }
-    .topic {
-      display: flex; gap: 14px; align-items: flex-start;
-      padding: 18px; border-radius: 16px;
-      background: rgba(7,9,13,.55); border: 1px solid var(--line);
-      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    }
-    .topic .tile-icon { width: 44px; height: 44px; flex: none; }
-    .topic h3 { font-family: var(--display); font-size: 22px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #fff; line-height: 1.1; }
-    .topic p { margin-top: 4px; font-size: 15px; color: var(--muted); line-height: 1.5; }
-
-    @media (min-width: 900px) {
-      .creator-card { padding: 64px; }
-      .creator-grid { grid-template-columns: 1.1fr 1fr; gap: 56px; }
-    }
+    .quiet-link:hover { color: #fff; border-color: var(--line-2); }
 
     /* ============================================================
        CONTACT
        ============================================================ */
-    .contact-grid { display: grid; gap: 36px; }
-    .contact-aside p { margin-top: 16px; font-size: 17px; color: var(--muted); max-width: 44ch; }
-    .contact-links { list-style: none; margin-top: 24px; display: grid; gap: 10px; }
-    .contact-link {
-      display: flex; align-items: center; gap: 14px;
-      min-height: 60px; padding: 10px 16px; border-radius: 14px;
-      background: var(--surface); border: 1px solid var(--line);
-      text-decoration: none; color: var(--text); font-weight: 500; word-break: break-word;
-      transition: border-color .25s, background .25s, transform .25s var(--ease);
-    }
-    .contact-link small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
-    .contact-link .icon { color: var(--blue); }
-    .contact-link:hover { border-color: rgba(77,163,255,.4); background: var(--surface-2); transform: translateY(-2px); }
-
+    .contact-inner { max-width: 640px; }
     .form-card {
-      padding: 24px; border-radius: 24px;
+      padding: 22px; border-radius: 20px;
       background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
       border: 1px solid var(--line-2);
-      box-shadow: 0 30px 80px -40px rgba(0,0,0,.8);
     }
     .form-group { margin-bottom: 18px; }
     .form-group label {
       display: block; margin-bottom: 8px;
-      font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+      font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
     }
     .form-group input,
     .form-group textarea {
@@ -632,40 +344,38 @@
     .form-msg.success { display: block; background: rgba(61,220,132,.1); border: 1px solid rgba(61,220,132,.35); color: #7ee7a8; }
     .form-msg.error   { display: block; background: rgba(255,92,92,.1); border: 1px solid rgba(255,92,92,.35); color: #ff9a9a; }
 
-    @media (min-width: 900px) {
-      .contact-grid { grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: start; }
-      .form-card { padding: 36px; }
-    }
-
     /* ============================================================
        FOOTER
        ============================================================ */
-    .site-footer { border-top: 1px solid var(--line); padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); }
-    .footer-inner { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--dim); }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 4px 8px; list-style: none; }
-    .footer-links a {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; margin-left: -8px;
+    .site-footer { border-top: 1px solid var(--line); padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); }
+    .footer-inner {
+      display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px;
+      font-size: 14px; color: var(--dim);
+    }
+    .footer-inner a {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px;
       color: var(--muted); text-decoration: none; transition: color .2s;
     }
-    .footer-links a:hover { color: #fff; }
-    .footer-mail { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }
-    .footer-links .icon { width: 16px; height: 16px; }
-    @media (min-width: 760px) {
-      .footer-inner { flex-direction: row; justify-content: space-between; align-items: center; }
-    }
+    .footer-inner a:hover { color: #fff; text-decoration: underline; }
 
     /* ============================================================
        LARGER SCREENS
        ============================================================ */
+    @media (max-width: 359px) {
+      :root { --gutter: 14px; }
+      .wordmark { gap: 8px; }
+      .nav-links a { padding: 0 6px; }
+    }
     @media (min-width: 760px) {
-      :root { --gutter: 32px; --nav-h: 72px; }
-      .section { padding: 120px 0; }
-      .about { padding-top: 80px; }
-      .tile { padding: 28px; min-height: 230px; }
+      :root { --gutter: 32px; --nav-h: 64px; }
+      .hero { min-height: 56vh; padding-bottom: 72px; }
+      .section { padding: 88px 0; }
+      .card { padding: 22px; }
+      .form-card { padding: 32px; }
+      .nav-links a { padding: 0 14px; }
     }
     @media (min-width: 1280px) {
       :root { --gutter: 40px; }
-      .section { padding: 140px 0; }
     }
 
     /* ============================================================
@@ -677,9 +387,8 @@
         animation-duration: .001ms !important; animation-iteration-count: 1 !important;
         transition-duration: .001ms !important; transition-delay: 0s !important;
       }
-      .js .enter, .js .reveal { opacity: 1; transform: none; animation: none; }
-      .hero-bg::before, .hero-bg::after, .scroll-cue .icon { animation: none; }
-      .tile { transform: none !important; }
+      .reveal-on .reveal { opacity: 1; transform: none; }
+      .enhanced .card-details, .enhanced .card-details.is-open { transition: none; }
     }
   </style>
 </head>
@@ -703,13 +412,6 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-whistle" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.5"/><path d="m14 14 6 6M20 14l-6 6M9 9l5 3"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M8 7h8"/></symbol>
-    <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m6 21 3-6 3 2v4M8 11l2-3 4 1 2 3h3M10 8 7 9l-1 3"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
-    <symbol id="i-whistle2" viewBox="0 0 24 24"><path d="M3 10a5 5 0 0 0 5 5h3l9-5V6H8a5 5 0 0 0-5 4z"/><circle cx="8" cy="10" r="1.5"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -717,24 +419,13 @@
   <!-- ============================ NAV ============================ -->
   <header class="site-nav" id="site-nav">
     <nav class="wrap nav-inner" aria-label="Primary">
-      <a href="#top" class="wordmark" aria-label="Coach Kenny, back to top">
+      <a href="#top" class="wordmark" aria-label="Resource Hub, back to top">
         <span class="wordmark-mark" aria-hidden="true">CK</span>
-        Coach Kenny
+        Resource Hub
       </a>
-      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
-        <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-      </button>
-      <ul class="nav-menu" id="nav-menu">
-        <li><a href="#work" data-nav="work">Work</a></li>
-        <li><a href="#about" data-nav="about">About</a></li>
-        <li><a href="#creator" data-nav="creator">Creator</a></li>
-        <li><a href="#contact" data-nav="contact">Contact</a></li>
-        <li>
-          <a href="https://x.com/knyhin" class="nav-x" target="_blank" rel="noopener">
-            <svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>
-            <span class="nav-x-label">Follow @knyhin on X</span>
-          </a>
-        </li>
+      <ul class="nav-links">
+        <li><a href="#resources">Resources</a></li>
+        <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
   </header>
@@ -743,7 +434,6 @@
 
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-bg" aria-hidden="true"></div>
       <!-- Sources are attached by JS after load, only when the hero is visible,
            and skipped entirely for reduced-motion / Save-Data users (poster only). -->
       <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="none"
@@ -754,232 +444,259 @@
       <div class="hero-overlay" aria-hidden="true"></div>
 
       <div class="wrap hero-content">
-        <p class="eyebrow enter" style="--d:0">Henderson · Las Vegas, NV</p>
-        <h1 class="hero-title" id="hero-title">
-          <span class="enter" style="--d:1">Coach</span>
-          <span class="enter grad-text" style="--d:2">Kenny</span>
-        </h1>
-        <p class="hero-lede enter" style="--d:3">
-          <strong>PE teacher. Athletic Director.</strong> Building the tools my school runs on, with AI.
-        </p>
-        <div class="hero-ctas enter" style="--d:4">
-          <a href="#work" class="btn btn-primary">
-            See the work
-            <svg class="icon" aria-hidden="true"><use href="#i-arrow-r"/></svg>
+        <h1 class="hero-title reveal" id="hero-title">Welcome</h1>
+        <p class="hero-lede reveal" style="--i:1">A hub of school resources and tools for teachers and staff.</p>
+        <div class="hero-cta reveal" style="--i:2">
+          <a href="#resources" class="btn btn-primary">
+            Browse resources
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
           </a>
-          <a href="https://x.com/knyhin" class="btn btn-ghost" target="_blank" rel="noopener">
-            <svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>
-            Follow on X
-          </a>
-        </div>
-      </div>
-
-      <a href="#about" class="scroll-cue" aria-label="Scroll to About">
-        <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
-      </a>
-    </section>
-
-    <!-- ============================ ABOUT ============================ -->
-    <section class="section about" id="about" aria-labelledby="about-title">
-      <div class="wrap about-grid">
-        <div class="portrait reveal">
-          <!-- PHOTO SLOT: to use a real portrait, replace the .monogram div below with
-               <img src="/media/kenny-portrait.jpg" alt="Kenny Hin" width="720" height="900" loading="lazy" decoding="async" />
-               (4:5 crop works best). -->
-          <div class="monogram" role="img" aria-label="Kenny Hin monogram">
-            <div class="monogram-ring"><span aria-hidden="true">KH</span></div>
-          </div>
-          <div class="portrait-caption">
-            <span><strong>Kenny Hin</strong> · Henderson, NV</span>
-            <span class="status-dot" aria-hidden="true"></span>
-          </div>
-        </div>
-
-        <div class="about-copy">
-          <p class="eyebrow reveal">About</p>
-          <h2 class="section-title reveal" id="about-title">Teacher first.<br /><span class="grad-text">Builder</span> always.</h2>
-          <p class="reveal">
-            I'm <strong>Kenny Hin</strong>, a K-5 PE teacher and Athletic Director in Henderson, Nevada. My days are whistles, relay races and game schedules.
-          </p>
-          <p class="reveal">
-            When a spreadsheet or a paper form starts slowing my staff down, I build a replacement. With AI as my pair programmer, I've shipped the apps our athletics program and PE classes now run on, from attendance and scheduling to fitness testing and reimbursements.
-          </p>
-          <ul class="chips reveal" aria-label="Quick facts">
-            <li class="chip"><svg class="icon" aria-hidden="true"><use href="#i-run"/></svg>K-5 PE</li>
-            <li class="chip"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Athletic Director</li>
-            <li class="chip"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Builds with AI</li>
-          </ul>
         </div>
       </div>
     </section>
 
-    <!-- ============================ WORK ============================ -->
-    <section class="section work" id="work" aria-labelledby="work-title">
+    <!-- ============================ RESOURCES ============================ -->
+    <section class="section" id="resources" aria-labelledby="resources-title">
       <div class="wrap">
         <header class="section-head">
-          <p class="eyebrow reveal">Featured projects</p>
-          <h2 class="section-title reveal" id="work-title">The <span class="grad-text">work</span></h2>
-          <p class="section-sub reveal">Real tools used by real coaches, teachers and families every week. Designed, built and maintained by one PE teacher with AI.</p>
+          <h2 class="section-title reveal" id="resources-title">Resources</h2>
         </header>
 
-        <ul class="tiles stagger">
-          <!-- AthleticOS: featured -->
-          <li class="tile-featured-item reveal">
-            <article class="tile tile-featured" aria-labelledby="aos-title">
-              <div class="tile-top">
-                <span class="featured-badge">Flagship platform</span>
-                <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="#i-grid"/></svg></span>
+        <ul class="cards stagger">
+          <!-- AthleticOS -->
+          <li class="card card-wide reveal">
+            <div class="card-head">
+              <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-grid"/></svg></span>
+              <h3 class="card-title" id="aos-title">AthleticOS</h3>
+            </div>
+            <ul class="logins" aria-label="AthleticOS logins">
+              <li>
+                <a href="https://www.athleticsos.io" target="_blank" rel="noopener" class="login-btn">
+                  <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+                  Athletic Director
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.athleticsos.io/coach" target="_blank" rel="noopener" class="login-btn coach">
+                  <svg class="icon" aria-hidden="true"><use href="#i-whistle"/></svg>
+                  Coaching
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.athleticsos.io/teacher" target="_blank" rel="noopener" class="login-btn teacher">
+                  <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+                  Teacher
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+            </ul>
+            <p class="card-line">Run the athletics program in one place.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-athleticos">
+              Details <span class="sr-only">for AthleticOS</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-athleticos">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For the athletic director, coaches and teachers.</li>
+                  <li>Teams, rosters, schedules and eligibility.</li>
+                  <li>Pick your login above.</li>
+                </ul>
               </div>
-              <div class="featured-screen" aria-hidden="true">
-                <div class="fs-list">
-                  <div class="fs-bar"><i></i><i></i><i></i></div>
-                  <div class="fs-row"><b></b><span></span><span></span></div>
-                  <div class="fs-row"><b></b><span></span><span></span></div>
-                  <div class="fs-row"><b></b><span></span><span></span></div>
-                </div>
-                <div class="fs-chart"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-              <span class="tile-tag">Athletics Operating System</span>
-              <h3 class="tile-title" id="aos-title">AthleticOS</h3>
-              <p class="tile-desc">One home for running a school athletics program, with dedicated portals for athletic directors, coaches and teachers.</p>
-              <p class="login-label" id="aos-logins">Choose your login</p>
-              <ul class="logins" aria-labelledby="aos-logins">
-                <li>
-                  <a href="https://www.athleticsos.io" target="_blank" rel="noopener" class="login-btn">
-                    <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
-                    Athletic Director
-                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://www.athleticsos.io/coach" target="_blank" rel="noopener" class="login-btn coach">
-                    <svg class="icon" aria-hidden="true"><use href="#i-whistle"/></svg>
-                    Coaching
-                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://www.athleticsos.io/teacher" target="_blank" rel="noopener" class="login-btn teacher">
-                    <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
-                    Teacher
-                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-                  </a>
-                </li>
-              </ul>
-            </article>
+            </div>
           </li>
 
           <!-- Extra Innings -->
-          <li class="reveal">
-            <a href="https://extrainnings.coachkenny.org" target="_blank" rel="noopener" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-pulse"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
-              </div>
-              <span class="tile-tag">Staff Portal</span>
-              <h3 class="tile-title">Extra Innings</h3>
-              <p class="tile-desc">Athlete care and practice handoff for coaching staff.</p>
+          <li class="card reveal">
+            <a href="https://extrainnings.coachkenny.org" target="_blank" rel="noopener" class="card-head">
+              <span class="card-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-pulse"/></svg></span>
+              <h3 class="card-title">Extra Innings</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="card-line">Athlete care and practice handoff.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-extra-innings">
+              Details <span class="sr-only">for Extra Innings</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-extra-innings">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For Extra Innings staff.</li>
+                  <li>See which athletes are in athletics, by grade.</li>
+                  <li>Helps hand students off to practice.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
-          <!-- Elementary Athletics website -->
-          <li class="reveal">
-            <a href="https://slamnvathletics.org" target="_blank" rel="noopener" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="#i-trophy"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
-              </div>
-              <span class="tile-tag">Website</span>
-              <h3 class="tile-title">Elementary Athletics</h3>
-              <p class="tile-desc">The public home for our elementary athletics program.</p>
+          <!-- Elementary Athletics -->
+          <li class="card reveal">
+            <a href="https://slamnvathletics.org" target="_blank" rel="noopener" class="card-head">
+              <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-trophy"/></svg></span>
+              <h3 class="card-title">Elementary Athletics</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="card-line">The public athletics website.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-elementary-athletics">
+              Details <span class="sr-only">for Elementary Athletics</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-elementary-athletics">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For families, coaches and staff.</li>
+                  <li>Teams, news and sign-up info.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- Space Reservations -->
-          <li class="reveal">
-            <a href="https://kennyhin.github.io/slam-space-reservations" target="_blank" rel="noopener" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
-              </div>
-              <span class="tile-tag">Staff Portal</span>
-              <h3 class="tile-title">Space Reservations</h3>
-              <p class="tile-desc">Reserve shared campus spaces without the double-bookings.</p>
+          <li class="card reveal">
+            <a href="https://kennyhin.github.io/slam-space-reservations" target="_blank" rel="noopener" class="card-head">
+              <span class="card-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>
+              <h3 class="card-title">Space Reservations</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="card-line">Reserve the gym, cafe and other spaces.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-space-reservations">
+              Details <span class="sr-only">for Space Reservations</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-space-reservations">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For staff who need a room or court.</li>
+                  <li>Check what's open and request a time.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- Specialist Calendar -->
-          <li class="reveal">
-            <a href="specialist-rotation-board.html" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="#i-rotate"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
-              </div>
-              <span class="tile-tag">Rotations</span>
-              <h3 class="tile-title">Specialist Calendar</h3>
-              <p class="tile-desc">The specialist rotation board, at a glance.</p>
+          <li class="card reveal">
+            <a href="specialist-rotation-board.html" class="card-head">
+              <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-rotate"/></svg></span>
+              <h3 class="card-title">Specialist Calendar</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
             </a>
+            <p class="card-line">See the specialist rotation schedule.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-specialist-calendar">
+              Details <span class="sr-only">for Specialist Calendar</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-specialist-calendar">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For specialists and classroom teachers.</li>
+                  <li>Shows which class goes where, and when.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- Roll Call -->
-          <li class="reveal">
-            <a href="https://rollcall.coachkenny.org" target="_blank" rel="noopener" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-clipboard"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
-              </div>
-              <span class="tile-tag">Private Coach K Tool</span>
-              <h3 class="tile-title">Roll Call</h3>
-              <p class="tile-desc">Attendance, strikes and transfer summaries in one tap.</p>
+          <li class="card reveal">
+            <a href="https://rollcall.coachkenny.org" target="_blank" rel="noopener" class="card-head">
+              <span class="card-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-clipboard"/></svg></span>
+              <h3 class="card-title">Roll Call</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="card-line">Attendance, strikes and transfer summaries.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-roll-call">
+              Details <span class="sr-only">for Roll Call</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-roll-call">
+              <div class="card-details-inner">
+                <ul>
+                  <li>Private coaching tool.</li>
+                  <li>Take attendance and track strikes.</li>
+                  <li>Builds transfer summaries.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- Presidential Fitness -->
-          <li class="reveal">
-            <a href="/pe-fitness/" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-medal"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
-              </div>
-              <span class="tile-tag">PE Program</span>
-              <h3 class="tile-title">Presidential Fitness</h3>
-              <p class="tile-desc">Fitness test, benchmarks and lessons for K-5 PE.</p>
+          <li class="card reveal">
+            <a href="/pe-fitness/" class="card-head">
+              <span class="card-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-medal"/></svg></span>
+              <h3 class="card-title">Presidential Fitness</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
             </a>
+            <p class="card-line">PE fitness tests, benchmarks and lessons.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-presidential-fitness">
+              Details <span class="sr-only">for Presidential Fitness</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-presidential-fitness">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For PE staff, students and families.</li>
+                  <li>Test info, benchmarks and leaderboards.</li>
+                  <li>Lesson plans by unit.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- Coach Reimbursement -->
-          <li class="reveal">
-            <a href="/reimbursement.html" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
-              </div>
-              <span class="tile-tag">Staff Tool</span>
-              <h3 class="tile-title">Coach Reimbursement</h3>
-              <p class="tile-desc">Submit coaching expenses without the paperwork chase.</p>
+          <li class="card reveal">
+            <a href="/reimbursement.html" class="card-head">
+              <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>
+              <h3 class="card-title">Coach Reimbursement</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-r"/></svg></span>
             </a>
+            <p class="card-line">Request a coach reimbursement.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-coach-reimbursement">
+              Details <span class="sr-only">for Coach Reimbursement</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-coach-reimbursement">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For coaches who paid out of pocket.</li>
+                  <li>Fill out the form and attach receipts.</li>
+                </ul>
+              </div>
+            </div>
           </li>
 
           <!-- PRF Generator -->
-          <li class="reveal">
-            <a href="https://prf-app.vercel.app" target="_blank" rel="noopener" class="tile">
-              <div class="tile-top">
-                <span class="tile-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-doc"/></svg></span>
-                <span class="tile-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
-              </div>
-              <span class="tile-tag">Staff Tool</span>
-              <h3 class="tile-title">PRF Generator</h3>
-              <p class="tile-desc">Generate request forms in seconds instead of minutes.</p>
+          <li class="card reveal">
+            <a href="https://prf-app.vercel.app" target="_blank" rel="noopener" class="card-head">
+              <span class="card-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-doc"/></svg></span>
+              <h3 class="card-title">PRF Generator</h3>
+              <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="card-line">Make a purchase request form.</p>
+            <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-prf-generator">
+              Details <span class="sr-only">for PRF Generator</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </button>
+            <div class="card-details" id="d-prf-generator">
+              <div class="card-details-inner">
+                <ul>
+                  <li>For staff making a purchase.</li>
+                  <li>Fills in the PRF from your invoice.</li>
+                </ul>
+              </div>
+            </div>
           </li>
         </ul>
 
-        <div class="work-foot reveal">
+        <div class="after-grid">
           <a href="/fantasy/" class="quiet-link">
             <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
             Draft Board
@@ -988,64 +705,13 @@
       </div>
     </section>
 
-    <!-- ============================ CREATOR ============================ -->
-    <section class="section creator" id="creator" aria-labelledby="creator-title">
-      <div class="wrap">
-        <div class="creator-card reveal">
-          <div class="creator-grid">
-            <div class="creator-copy">
-              <p class="eyebrow">Building in public</p>
-              <h2 class="section-title" id="creator-title">A PE teacher <span class="grad-text">shipping apps</span> with AI</h2>
-              <a href="https://x.com/knyhin" class="creator-handle" target="_blank" rel="noopener">
-                <svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>@knyhin
-              </a>
-              <p>I share what I'm building, the prompts and workflows behind it, and what actually works inside a real school. No computer science degree required.</p>
-              <a href="https://x.com/knyhin" class="btn btn-x" target="_blank" rel="noopener">
-                <svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>
-                Follow @knyhin
-              </a>
-            </div>
-            <ul class="topics stagger" aria-label="What I post about">
-              <li class="topic reveal">
-                <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="#i-code"/></svg></span>
-                <div><h3>Build logs</h3><p>How each tool goes from a problem in the gym to a working app.</p></div>
-              </li>
-              <li class="topic reveal">
-                <span class="tile-icon warm" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
-                <div><h3>AI workflows</h3><p>The prompts, tools and habits that let a teacher ship real software.</p></div>
-              </li>
-              <li class="topic reveal">
-                <span class="tile-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-whistle2"/></svg></span>
-                <div><h3>Coaching &amp; PE</h3><p>Ideas for running a better gym class and athletics program.</p></div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- ============================ CONTACT ============================ -->
     <section class="section contact" id="contact" aria-labelledby="contact-title">
-      <div class="wrap contact-grid">
-        <div class="contact-aside">
-          <p class="eyebrow reveal">Contact</p>
-          <h2 class="section-title reveal" id="contact-title">Send me a <span class="grad-text">message</span></h2>
-          <p class="reveal">Have a question or need to reach me? Fill out the form and I'll get back to you within 24 hours.</p>
-          <ul class="contact-links reveal">
-            <li>
-              <a href="mailto:kenny.hin@slamnv.org" class="contact-link">
-                <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
-                <span><small>Email</small>kenny.hin@slamnv.org</span>
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/knyhin" class="contact-link" target="_blank" rel="noopener">
-                <svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>
-                <span><small>On X</small>@knyhin</span>
-              </a>
-            </li>
-          </ul>
-        </div>
+      <div class="wrap contact-inner">
+        <header class="section-head">
+          <h2 class="section-title reveal" id="contact-title">Contact</h2>
+          <p class="section-sub reveal">Questions about a resource? Send a message.</p>
+        </header>
 
         <div class="form-card reveal">
           <form id="contact-form">
@@ -1072,67 +738,44 @@
 
   <!-- ============================ FOOTER ============================ -->
   <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>&copy; 2026 Kenny Hin &nbsp;·&nbsp; <a href="mailto:kenny.hin@slamnv.org" class="footer-mail">kenny.hin@slamnv.org</a></p>
-      <ul class="footer-links">
-        <li><a href="https://x.com/knyhin" target="_blank" rel="noopener"><svg class="icon icon-fill" aria-hidden="true"><use href="#i-x"/></svg>@knyhin</a></li>
-        <li><a href="#top">Back to top</a></li>
-      </ul>
-    </div>
+    <p class="wrap footer-inner">
+      <span>&copy; 2026 Resource Hub</span>
+      <span aria-hidden="true">·</span>
+      <a href="mailto:kenny.hin@slamnv.org">kenny.hin@slamnv.org</a>
+    </p>
   </footer>
 
-  <!-- PAGE INTERACTIONS: nav, reveal-on-scroll, tile tilt, hero video -->
+  <!-- PAGE INTERACTIONS: nav state, detail toggles, reveal-on-scroll, hero video -->
   <script>
     (function () {
+      var root = document.documentElement;
       var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
       var hasIO = 'IntersectionObserver' in window;
 
-      /* ---- Nav: scrolled state + mobile menu ---- */
-      var nav = document.getElementById('site-nav');
-      var toggle = document.getElementById('nav-toggle');
-      var menu = document.getElementById('nav-menu');
+      /* ---- Card detail toggles (details stay open if this never runs) ---- */
+      document.querySelectorAll('.card-toggle').forEach(function (btn) {
+        var panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!panel) return;
+        btn.addEventListener('click', function () {
+          var open = btn.getAttribute('aria-expanded') !== 'true';
+          btn.setAttribute('aria-expanded', String(open));
+          panel.classList.toggle('is-open', open);
+        });
+      });
+      root.classList.add('enhanced');
 
+      /* ---- Nav: background once scrolled ---- */
+      var nav = document.getElementById('site-nav');
       function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 16); }
       onScroll();
       window.addEventListener('scroll', onScroll, { passive: true });
 
-      function setMenu(open) {
-        nav.classList.toggle('is-open', open);
-        toggle.setAttribute('aria-expanded', String(open));
-        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      }
-      toggle.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
-      menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); toggle.focus(); }
-      });
-      document.addEventListener('click', function (e) {
-        if (nav.classList.contains('is-open') && !nav.contains(e.target)) setMenu(false);
-      });
-
-      /* ---- Active nav link ---- */
-      if (hasIO) {
-        var links = {};
-        menu.querySelectorAll('[data-nav]').forEach(function (a) { links[a.dataset.nav] = a; });
-        var activeIO = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            var link = links[entry.target.id];
-            if (link) link.classList.toggle('is-active', entry.isIntersecting);
-          });
-        }, { rootMargin: '-45% 0px -50% 0px' });
-        Object.keys(links).forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el) activeIO.observe(el);
-        });
-      }
-
-      /* ---- Reveal on scroll (staggered) ---- */
+      /* ---- Gentle reveal on scroll ---- */
       document.querySelectorAll('.stagger').forEach(function (group) {
         Array.prototype.forEach.call(group.children, function (child, i) {
           child.style.setProperty('--i', String(i % 3));
         });
       });
-      var reveals = document.querySelectorAll('.reveal');
       if (hasIO && !reduceMQ.matches) {
         var revealIO = new IntersectionObserver(function (entries) {
           entries.forEach(function (entry) {
@@ -1141,40 +784,9 @@
               revealIO.unobserve(entry.target);
             }
           });
-        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-        reveals.forEach(function (el) { revealIO.observe(el); });
-      } else {
-        reveals.forEach(function (el) { el.classList.add('is-visible'); });
-      }
-
-      /* ---- Tile tilt + spotlight (fine pointers only, motion allowed) ---- */
-      var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-      if (finePointer.matches) {
-        document.querySelectorAll('.tile').forEach(function (tile) {
-          var max = tile.classList.contains('tile-featured') ? 2.5 : 5;
-          var frame = null;
-          tile.addEventListener('pointermove', function (e) {
-            var rect = tile.getBoundingClientRect();
-            var x = (e.clientX - rect.left) / rect.width;
-            var y = (e.clientY - rect.top) / rect.height;
-            if (frame) cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(function () {
-              tile.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
-              tile.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-              if (!reduceMQ.matches) {
-                tile.classList.add('is-tilting');
-                tile.style.setProperty('--rx', ((0.5 - y) * max).toFixed(2) + 'deg');
-                tile.style.setProperty('--ry', ((x - 0.5) * max).toFixed(2) + 'deg');
-              }
-            });
-          });
-          tile.addEventListener('pointerleave', function () {
-            if (frame) cancelAnimationFrame(frame);
-            tile.classList.remove('is-tilting');
-            tile.style.setProperty('--rx', '0deg');
-            tile.style.setProperty('--ry', '0deg');
-          });
-        });
+        }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+        document.querySelectorAll('.reveal').forEach(function (el) { revealIO.observe(el); });
+        root.classList.add('reveal-on');
       }
 
       /* ---- Hero video: lazy, visible-only, skipped for reduced motion / Save-Data ---- */
