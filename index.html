@@ -259,11 +259,26 @@
     }
     .card-toggle {
       display: none;
-      align-self: flex-start; align-items: center; gap: 6px;
-      min-height: 44px; min-width: 44px; margin-top: 8px; margin-left: -10px; padding: 0 10px;
+      /* Full-width row: the whole strip is the tap target; text stays aligned with the card copy */
+      align-self: stretch; align-items: center; justify-content: flex-start; gap: 6px;
+      width: calc(100% + 20px); min-height: 44px; margin: 8px -10px 0; padding: 0 10px;
+      text-align: left;
       border-radius: 10px; border: 0; background: none; cursor: pointer;
       font-size: 14px; font-weight: 600; color: var(--dim);
       transition: color .2s, background-color .2s;
+    }
+    /* AthleticOS: one-liner sits under the title, above the logins */
+    .card-wide .card-line { margin-top: 8px; padding-top: 0; }
+    /* Wide grid: two-line title slot so one-liners line up across each row */
+    @media (min-width: 1080px) {
+      .card:not(.card-wide) .card-title {
+        display: flex; align-items: center;
+        min-height: calc(2 * 1.1em);
+      }
+      /* Two-line one-liner slot (border-box, so include the 16px padding-top) */
+      .card:not(.card-wide) .card-line {
+        min-height: calc(16px + 2 * 1.5em);
+      }
     }
     .card-toggle:hover { color: #fff; background: rgba(255,255,255,.05); }
     .card-toggle .icon { width: 16px; height: 16px; transition: transform .3s var(--ease); }
@@ -361,6 +376,13 @@
     /* ============================================================
        LARGER SCREENS
        ============================================================ */
+    /* Phones: a shorter hero so "Resources" and the first card show on the first screen */
+    @media (max-width: 639px) {
+      .hero { min-height: 28vh; min-height: 28svh; padding: calc(var(--nav-h) + 16px) 0 28px; }
+      .hero-cta { margin-top: 20px; }
+      #resources { padding-top: 32px; }
+      #resources .section-head { margin-bottom: 20px; }
+    }
     @media (max-width: 359px) {
       :root { --gutter: 14px; }
       .wordmark { gap: 8px; }
@@ -469,6 +491,7 @@
               <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-grid"/></svg></span>
               <h3 class="card-title" id="aos-title">AthleticOS</h3>
             </div>
+            <p class="card-line">Run the athletics program in one place.</p>
             <ul class="logins" aria-label="AthleticOS logins">
               <li>
                 <a href="https://www.athleticsos.io" target="_blank" rel="noopener" class="login-btn">
@@ -495,7 +518,6 @@
                 </a>
               </li>
             </ul>
-            <p class="card-line">Run the athletics program in one place.</p>
             <button type="button" class="card-toggle" aria-expanded="false" aria-controls="d-athleticos">
               Details <span class="sr-only">for AthleticOS</span>
               <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
