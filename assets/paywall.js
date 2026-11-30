@@ -1,7 +1,7 @@
 /**
  * Specials rotation paywall (client-side only).
  *
- * Shared by specialist-rotation-board.html and rotations.html.
+ * Used by specialist-rotation-board.html only.
  * This is a courtesy lock: the code lives in this public file and can be
  * bypassed. That is expected for a GitHub Pages site with no server.
  *
