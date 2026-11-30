@@ -15,7 +15,7 @@
   // Front-office settings — edit these two lines.
   // ---------------------------------------------------------------------------
   const PAYWALL_ENABLED = true;
-  const UNLOCK_CODE = "SLAM-OFFICE-26";
+  const UNLOCK_CODE = "coachk";
   // ---------------------------------------------------------------------------
 
   const STORAGE_KEY = "specialsPaywallUnlocked";
