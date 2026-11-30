@@ -3,11 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="assets/paywall.js"></script>
   <title>Specialist Rotations — SLAM! Nevada</title>
-  <meta http-equiv="refresh" content="0; url=specialist-rotation-board.html" />
   <link rel="canonical" href="specialist-rotation-board.html" />
   <script>
-    location.replace("specialist-rotation-board.html" + location.hash);
+    (function () {
+      var dest = "specialist-rotation-board.html" + location.hash;
+      function go() { location.replace(dest); }
+      if (window.SpecialsPaywall && window.SpecialsPaywall.shouldBlock()) {
+        window.SpecialsPaywall.onUnlock(go);
+        return;
+      }
+      go();
+    })();
   </script>
 </head>
 <body>
