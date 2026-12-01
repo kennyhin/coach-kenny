@@ -665,7 +665,7 @@ async function saveTranscript() {
   }
   if (listening || runStarted) await stopListening();
   const text = transcriptEl.value;
-  saveBtn.disabled = true;
+  setSaveBusy(true);
   downloadBtn.classList.remove('offer');
   setSave('Saving…');
   try {
@@ -677,8 +677,14 @@ async function saveTranscript() {
     downloadBtn.classList.add('offer');
     downloadBtn.focus();
   } finally {
-    saveBtn.disabled = false;
+    setSaveBusy(false);
   }
+}
+
+function setSaveBusy(busy) {
+  const helper = globalThis.ckBusyButton;
+  if (helper) helper.set(saveBtn, busy, 'Saving…');
+  else saveBtn.disabled = busy;
 }
 
 async function postDrive(pin, title, text) {
