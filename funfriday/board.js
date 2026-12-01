@@ -456,11 +456,19 @@ document.getElementById("edit-toggle").addEventListener("click", () => {
   openGate(FUNFRIDAY_WEB_APP_URL ? "" : "The shared lineup isn't connected yet.");
 });
 
-document.getElementById("edit-form").addEventListener("submit", (e) => {
+document.getElementById("edit-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const btn = e.currentTarget.querySelector('button[type="submit"]');
+  if (btn && btn.disabled) return;
   const code = document.getElementById("passcode").value;
   if (!code) return;
-  tryUnlock(code);
+  const busy = globalThis.ckBusyButton;
+  if (busy) busy.set(btn, true, "Checking…");
+  try {
+    await tryUnlock(code);
+  } finally {
+    if (busy) busy.set(btn, false);
+  }
 });
 document.getElementById("edit-cancel").addEventListener("click", closeGate);
 document.getElementById("edit-gate").addEventListener("click", (e) => {

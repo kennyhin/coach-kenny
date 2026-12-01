@@ -852,6 +852,7 @@
     })();
   </script>
 
+  <script src="assets/busy-button.js"></script>
   <!-- WEB3FORMS — free email service, no backend needed -->
   <!-- GET YOUR FREE KEY: go to web3forms.com, enter kenny.hin@slamnv.org, check your email -->
   <script>
@@ -864,8 +865,7 @@
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      btn.disabled = true;
-      btn.textContent = 'Sending…';
+      ckBusyButton.set(btn, true, 'Sending…');
       msgEl.className = 'form-msg';
       msgEl.style.display = 'none';
 
@@ -914,8 +914,7 @@
         msgEl.style.display = 'block';
       }
 
-      btn.disabled = false;
-      btn.textContent = 'Send Message';
+      ckBusyButton.set(btn, false);
     });
   </script>
 </body>

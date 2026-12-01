@@ -100,6 +100,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="assets/busy-button.js"></script>
 <script>
 (function () {
   'use strict';
@@ -369,15 +370,12 @@
     var spinner = $('ocr-spinner');
     var nextBtn = $('receipt-next-btn');
     if (!box) return;
-    if (!mode) { box.style.display = 'none'; return; }
+    if (!mode) { box.style.display = 'none'; if (nextBtn) ckBusyButton.set(nextBtn, false); return; }
     box.style.display = 'flex';
     box.classList.toggle('err', mode === 'error');
     if (spinner) spinner.style.display = mode === 'running' ? 'block' : 'none';
     $('ocr-status-text').textContent = text || '';
-    if (nextBtn) {
-      nextBtn.disabled = mode === 'running';
-      nextBtn.textContent = mode === 'running' ? 'Reading…' : 'Continue';
-    }
+    if (nextBtn) ckBusyButton.set(nextBtn, mode === 'running', 'Reading…');
   }
 
   function downscaleImage(file, maxDim) {
@@ -1212,8 +1210,8 @@
     var dl = $('download-pdf-btn');
     var send = $('send-ad-btn');
     if (dl) {
-      dl.disabled = !!busy;
-      dl.textContent = label || (busy ? 'Preparing PDF…' : 'Download PDF');
+      ckBusyButton.set(dl, !!busy, label || 'Preparing PDF…');
+      if (!busy && label) dl.textContent = label;
     }
     if (send) send.disabled = !!busy;
   }

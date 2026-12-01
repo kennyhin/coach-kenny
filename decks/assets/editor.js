@@ -45,11 +45,13 @@
 
   function markDirty() {
     dirty = true;
-    $('btn-save').textContent = 'Save •';
+    // While a save is in flight the button shows the spinner; the label is
+    // set from `dirty` when the save finishes.
+    if (!window.ckBusyButton.isBusy($('btn-save'))) $('btn-save').textContent = 'Save •';
   }
   function markClean() {
     dirty = false;
-    $('btn-save').textContent = 'Save';
+    if (!window.ckBusyButton.isBusy($('btn-save'))) $('btn-save').textContent = 'Save';
   }
 
   window.addEventListener('beforeunload', function (ev) {
@@ -777,8 +779,7 @@
       return;
     }
     var btn = $('gh-save');
-    btn.disabled = true;
-    btn.textContent = 'Checking…';
+    window.ckBusyButton.set(btn, true, 'Checking…');
     // Probe Contents read so we catch bad/expired tokens before storing them.
     fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/decks/data?ref=' + BRANCH, {
       headers: {
@@ -798,8 +799,7 @@
     }).catch(function (err) {
       toast(err.message || 'Could not verify token.', 'bad');
     }).then(function () {
-      btn.disabled = false;
-      btn.textContent = 'Connect';
+      window.ckBusyButton.set(btn, false);
     });
   });
 
@@ -856,7 +856,7 @@
       return;
     }
     var btn = $('btn-save');
-    btn.disabled = true; btn.textContent = 'Saving…';
+    window.ckBusyButton.set(btn, true, 'Saving…');
     var path = 'decks/data/' + slug + '.json';
 
     getSha(path)
@@ -876,8 +876,8 @@
         toast((err && err.message ? err.message : 'Save failed') + ' — or use ↓ Export.', 'bad');
       })
       .then(function () {
-        btn.disabled = false;
-        if (!dirty) btn.textContent = 'Save';
+        window.ckBusyButton.set(btn, false);
+        btn.textContent = dirty ? 'Save •' : 'Save';
       });
   });
 
