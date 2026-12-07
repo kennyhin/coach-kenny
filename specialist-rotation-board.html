@@ -523,10 +523,56 @@ function weekdayOffsetFromStart(dt){
   }
   return n;
 }
+/* Legacy two-person pairs — used only for dates before DUTY_SINGLE_START. */
 function onDutyPair(dt){
   if(isWeekendDate(dt)) return [];
   const offset = weekdayOffsetFromStart(dt);
   return ((offset % 2) + 2) % 2 === 0 ? CROSSWALK_PAIR_A : CROSSWALK_PAIR_B;
+}
+
+/* Single-person duty (admin-approved), from Mon Dec 7, 2026 through the
+   last day of school, Thu May 13, 2027. One person per SCHOOL day, cycling
+   Marc -> Matthew -> Theo -> Casipong. No-school days (weekends, the dates
+   below, or any day CALENDAR marks as no school) get nobody and do NOT
+   advance the cycle.
+   DUTY_NO_SCHOOL is a duty-only list from the official SLAM Nevada 2026-27
+   calendar. It includes Fri Feb 19, 2027 (Contingency Day 1, closed), which
+   CALENDAR still shows as a school day; CALENDAR is deliberately unchanged. */
+const DUTY_SINGLE_START = parseISO("2026-12-07");
+const DUTY_SINGLE_END = parseISO("2027-05-13");
+const DUTY_SINGLE_CYCLE = [
+  { id:"marc", name:"Coach Marc" },
+  { id:"matthew", name:"Mr. Matthew" },
+  { id:"theo", name:"Coach Theo" },
+  { id:"ccasipong", name:"Mr. C. Casipong" }
+];
+const DUTY_NO_SCHOOL = new Set([
+  "2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25",   // Winter Break
+  "2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01",   // Winter Break
+  "2027-01-04",                                                       // Staff Development, no students
+  "2027-01-18",                                                       // MLK Day
+  "2027-02-12","2027-02-15","2027-02-19",                             // Closed, Presidents' Day, Contingency Day 1
+  "2027-03-03",                                                       // Staff Dev/Universal Testing
+  "2027-03-15","2027-03-16","2027-03-17","2027-03-18","2027-03-19",   // Spring Break
+  "2027-03-26","2027-03-29",                                          // Contingency Day 2, School Closed
+  "2027-04-30"                                                        // Contingency Day 3
+]);
+function isDutySchoolDay(dt){
+  if(isWeekendDate(dt)) return false;
+  if(daysBetween(DUTY_SINGLE_END, dt) > 0) return false;   // summer
+  if(DUTY_NO_SCHOOL.has(toISO(dt))) return false;
+  return calFor(dt).school;
+}
+/* Returns the person on duty, or null on a no-school day. Only for dt >= DUTY_SINGLE_START. */
+function onDutySingle(dt){
+  if(!isDutySchoolDay(dt)) return null;
+  let n = 0;
+  const d = new Date(DUTY_SINGLE_START);
+  while(daysBetween(d, dt) > 0){
+    if(isDutySchoolDay(d)) n++;
+    d.setDate(d.getDate()+1);
+  }
+  return DUTY_SINGLE_CYCLE[n % DUTY_SINGLE_CYCLE.length];
 }
 /* Display-only portraits, AA-contrast ink colors, and note sanitization.
    Original PHOTO_DATA, SPECIALIST_COLORS, SPECIALIST_MESSAGES, CALENDAR, and specialists
@@ -565,6 +611,13 @@ function chipHtml(code, color){
 }
 
 function dutyStripHtml(dt){
+  if(daysBetween(DUTY_SINGLE_START, dt) >= 0){
+    const p = onDutySingle(dt);
+    if(!p){
+      return `<div class="duty-strip off"><span class="duty-label">Duty:</span><span class="who">No duty (no school)</span></div>`;
+    }
+    return `<div class="duty-strip"><span class="duty-label">Duty:</span><span class="who">${avatarHtml(p.id, p.name, 32)}${p.name}</span></div>`;
+  }
   const pair = onDutyPair(dt);
   if(!pair.length){
     return `<div class="duty-strip off"><span class="duty-label">Duty:</span><span class="who">None on weekends</span></div>`;
