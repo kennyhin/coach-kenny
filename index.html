@@ -18,6 +18,20 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
+  <link rel="preload" as="image" href="/media/depth/gym-1080.webp" type="image/webp" media="(max-width: 639px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/media/depth/gym-1920.webp" type="image/webp" media="(min-width: 640px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/media/depth/ball-0-400.webp" type="image/webp" media="(max-width: 639px)" />
+  <link rel="preload" as="image" href="/media/depth/ball-0-720.webp" type="image/webp" media="(min-width: 640px)" />
+  <!-- Motion mode is opted into before first paint; without JS (or with reduced motion / Save-Data) the page stays static -->
+  <script>
+    (function (d) {
+      try {
+        var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !(c && c.saveData) &&
+            'IntersectionObserver' in window && 'ResizeObserver' in window) d.className += ' sc-motion';
+      } catch (e) {}
+    })(document.documentElement);
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -136,31 +150,63 @@
     .nav-links a:hover { color: #fff; background: rgba(255,255,255,.06); }
 
     /* ============================================================
-       HERO
+       HERO: one 16:9 stage split into planes (gym, floor, hoop, ball).
+       Static composite by default (no JS, reduced motion, Save-Data).
+       html.sc-motion turns it into a pinned, scroll-driven scene.
        ============================================================ */
-    .hero {
+    .hero { position: relative; }
+    .hero-pin {
       position: relative; isolation: isolate;
-      min-height: 55vh; min-height: 55svh;
+      min-height: 64vh; min-height: 64svh;
       display: flex; align-items: center;
       padding: calc(var(--nav-h) + 32px) 0 56px;
       overflow: hidden;
       background: radial-gradient(120% 80% at 30% 0%, #0d1628 0%, var(--bg) 70%);
     }
-    .hero-video {
+    .hero-scene {
       position: absolute; inset: 0; z-index: -2;
-      width: 100%; height: 100%; object-fit: cover;
-      pointer-events: none;
+      overflow: hidden; pointer-events: none;
+      container-type: size;
+      --fx: .5;   /* horizontal focus of the cover crop */
     }
+    .hero-scene picture, .ball-spin picture { display: contents; }
+    .hl { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
+    .hl-bg { inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 52%; }
+    .hl-dim, .hero-fade { inset: 0; background: #05070b; opacity: 0; }
+    /* the floor cutout is the bottom 49.7% of the same frame (its top edge is already feathered) */
+    .hl-floorwrap { left: 0; top: 50.3%; width: 100%; height: 49.7%; transform-origin: 50% 0; }
+    .hl-floor { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+    .hl-hoop { right: 0; top: calc(var(--nav-h) + 8px); width: 22%; height: auto; transform-origin: 50% 20%; }
+    .hl-ball-static { left: 59%; top: 45.8%; width: 26%; height: auto; }
+    .hl-beam, .hl-glow, .hl-rings { display: none; }
+    @supports (width: 1cqw) {
+      /* object-fit: cover maths for the whole 16:9 stage, shared by every plane */
+      .hero-scene > * {
+        --sw: max(100cqw, 100cqh * 16 / 9);
+        --sh: calc(var(--sw) * 9 / 16);
+        --ox: calc((100cqw - var(--sw)) * var(--fx));
+        --oy: calc((100cqh - var(--sh)) / 2);
+      }
+      .hl-bg { inset: auto; left: var(--ox); top: var(--oy); width: var(--sw); height: var(--sh); }
+      .hl-floorwrap { left: var(--ox); top: calc(var(--oy) + var(--sh) * .503); width: var(--sw); height: calc(var(--sh) * .497); }
+      .hl-hoop { right: auto; left: calc(var(--ox) + var(--sw) * .755); top: max(var(--oy) + var(--sh) * .06, var(--nav-h) + 8px); width: calc(var(--sw) * .22); }
+      /* the ball rests on the floor right of the centre circle: centre (72%, 68.9%), diameter 26% of the stage width */
+      .hl-ball-static { left: calc(var(--ox) + var(--sw) * .59); top: calc(var(--oy) + var(--sh) * .689 - var(--sw) * .13); width: calc(var(--sw) * .26); }
+    }
+
+    /* Left scrim for the text column + soft top under the nav */
     .hero-overlay {
-      position: absolute; inset: 0; z-index: -1;
+      position: absolute; inset: 0; z-index: -1; pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.74) 45%, rgba(7,9,13,.84) 80%, var(--bg) 100%);
+        linear-gradient(180deg, rgba(7,9,13,.55) 0%, rgba(7,9,13,0) 22%, rgba(7,9,13,0) 60%, rgba(7,9,13,.6) 88%, var(--bg) 100%),
+        linear-gradient(90deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.66) 30%, rgba(7,9,13,.2) 56%, rgba(7,9,13,0) 70%);
     }
-    .hero-content { position: relative; }
+    .hero-fade { position: absolute; z-index: 3; pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; transform-origin: 0 50%; }
     .hero-title {
       font-family: var(--display); font-weight: 800;
-      font-size: clamp(48px, 13vw, 84px);
-      line-height: .95; letter-spacing: .01em; text-transform: uppercase; color: #fff;
+      font-size: clamp(56px, 20vw, 96px);
+      line-height: .9; letter-spacing: .005em; text-transform: uppercase; color: #fff;
     }
     .hero-lede {
       margin-top: 14px; max-width: 40ch;
@@ -168,6 +214,14 @@
       color: #d4dae4;
     }
     .hero-cta { margin-top: 28px; }
+
+    /* Masked units for type that assembles (wrappers only; text is untouched) */
+    .rv-mask { display: inline-block; vertical-align: top; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+    .rv-word { display: inline-block; transform-origin: 50% 100%; }
+    .head-rule { display: block; width: 72px; height: 3px; margin-top: 14px; border-radius: 2px; background: linear-gradient(90deg, var(--orange-2), var(--orange)); transform-origin: 0 50%; }
+
+    /* The travelling ball and the page ground only exist in motion mode */
+    .ball-fly, .ground, .vh-probe { display: none; }
 
     /* ============================================================
        SECTIONS
@@ -177,14 +231,10 @@
     .section-title {
       font-family: var(--display); font-weight: 800;
       font-size: clamp(36px, 9vw, 52px); line-height: 1;
+      width: -moz-fit-content; width: fit-content; max-width: 100%;
       text-transform: uppercase; letter-spacing: .01em; color: #fff;
     }
     .section-sub { margin-top: 10px; font-size: 17px; color: var(--muted); max-width: 56ch; }
-
-    /* Gentle fade-up reveal. Only hidden once JS has set up the observer,
-       so content stays visible if scripts fail. */
-    .reveal-on .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
-    .reveal-on .reveal.is-visible { opacity: 1; transform: none; }
 
     /* ============================================================
        RESOURCES
@@ -376,12 +426,32 @@
     /* ============================================================
        LARGER SCREENS
        ============================================================ */
-    /* Phones: a shorter hero so "Resources" and the first card show on the first screen */
+    @media (min-width: 640px) {
+      .hero-title { font-size: clamp(72px, min(11.5vw, 19vh), 176px); line-height: .88; }
+    }
+    /* Phones: a shorter static hero so "Resources" shows on the first screen */
     @media (max-width: 639px) {
-      .hero { min-height: 28vh; min-height: 28svh; padding: calc(var(--nav-h) + 16px) 0 28px; }
+      .hero-pin { min-height: 38vh; min-height: 38svh; padding: calc(var(--nav-h) + 16px) 0 28px; }
       .hero-cta { margin-top: 20px; }
+      /* Text spans the full width here, so the scrim stays strong all the way across */
+      .hero-overlay {
+        background:
+          linear-gradient(180deg, rgba(7,9,13,.5) 0%, rgba(7,9,13,0) 26%, rgba(7,9,13,0) 52%, rgba(7,9,13,.7) 82%, var(--bg) 100%),
+          linear-gradient(90deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.74) 55%, rgba(7,9,13,.5) 100%);
+      }
       #resources { padding-top: 32px; }
       #resources .section-head { margin-bottom: 20px; }
+    }
+    /* Static composite on phones / portrait / landscape phones: the full stage would put
+       the ball over the lede, so tuck the ball into the bottom-right corner, no hoop. */
+    @media (max-width: 639px), (max-aspect-ratio: 1/1), (max-height: 520px) {
+      .hl-ball-static {
+        --bw: clamp(150px, min(32vw, 44vh), 300px);
+        left: auto; top: auto;
+        right: calc(var(--bw) * -.22); bottom: calc(var(--bw) * -.4);
+        width: var(--bw);
+      }
+      html:not(.sc-motion) .hl-hoop { display: none; }
     }
     @media (max-width: 359px) {
       :root { --gutter: 14px; }
@@ -390,7 +460,7 @@
     }
     @media (min-width: 760px) {
       :root { --gutter: 32px; --nav-h: 64px; }
-      .hero { min-height: 56vh; padding-bottom: 72px; }
+      .hero-pin { min-height: 72vh; min-height: 72svh; padding-bottom: 72px; }
       .section { padding: 88px 0; }
       .card { padding: 22px; }
       .form-card { padding: 32px; }
@@ -401,7 +471,109 @@
     }
 
     /* ============================================================
-       REDUCED MOTION
+       MOTION MODE (html.sc-motion, set before first paint when motion is allowed).
+       Scroll is the timeline: the hero pins for ~1.15 screens while its planes come
+       apart, the ball flies on as a fixed layer, sections assemble as they arrive.
+       Only transform and opacity are written per frame (see the script).
+       ============================================================ */
+    .sc-motion .hero { height: 215vh; height: 215svh; margin-bottom: -48vh; margin-bottom: -48svh; }
+    .sc-motion .hero-pin {
+      position: -webkit-sticky; position: sticky; top: 0;
+      height: 100vh; height: 100svh; min-height: 0;
+      padding-top: var(--nav-h); padding-bottom: 0;
+      background: #07090d;
+    }
+    .sc-motion .hl-ball-static { display: none; }
+    .sc-motion .hl-beam, .sc-motion .hl-glow, .sc-motion .hl-rings { display: block; }
+    .sc-motion .hl-beam {
+      left: 50%; top: 0; width: min(70vmin, 640px); height: 72%; margin-left: calc(min(70vmin, 640px) / -2);
+      background: radial-gradient(50% 100% at 50% 0%, rgba(255,214,168,.28), rgba(255,190,130,.06) 60%, transparent 80%);
+      -webkit-clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+      opacity: 0;
+    }
+    .sc-motion .hl-glow {
+      left: 50%; top: 52%; width: min(120vmin, 1100px); aspect-ratio: 1; transform: translate(-50%, -50%);
+      background: radial-gradient(closest-side, rgba(255,138,61,.34), rgba(255,138,61,.1) 45%, transparent 100%);
+      opacity: 0;
+    }
+    .sc-motion .hl-rings { left: 50%; top: 80%; width: 0; height: 0; perspective: 900px; }
+    .hl-rings i {
+      position: absolute; left: 0; top: 0;
+      width: var(--ring, 600px); height: var(--ring, 600px);
+      margin: calc(var(--ring, 600px) / -2) 0 0 calc(var(--ring, 600px) / -2);
+      border-radius: 50%; border: 2px solid rgba(238,241,246,.55); opacity: 0;
+    }
+    .hl-rings i:nth-child(2) { border-color: rgba(255,176,87,.75); }
+
+    /* scene waits for its decoded planes, then fades up (CSS fallback after 3.5s) */
+    .sc-motion .hero-scene, .sc-motion .ball-fly { opacity: 0; animation: sc-fallback .6s 3.5s ease-out forwards; }
+    .sc-motion.scene-ready .hero-scene, .sc-motion.scene-ready .ball-fly { opacity: 1; animation: none; transition: opacity .7s ease-out; }
+    @keyframes sc-fallback { to { opacity: 1; } }
+
+    /* type intro on load: headline rises from its mask, lede and CTA follow */
+    .sc-motion .hero-title .rv-word { animation: sc-rise .9s var(--ease) .1s both; }
+    .sc-motion .hero-lede { animation: sc-up .8s var(--ease) .32s both; }
+    .sc-motion .hero-cta  { animation: sc-up .8s var(--ease) .44s both; }
+    @keyframes sc-rise { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
+    @keyframes sc-up { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
+    .hero-content.is-faded { pointer-events: none; }
+
+    .sc-motion .hero.is-live .hl-bg, .sc-motion .hero.is-live .hl-floorwrap,
+    .sc-motion .hero.is-live .hl-hoop, .sc-motion .hero.is-live .hero-content { will-change: transform, opacity; }
+
+    /* the ONE ball: a fixed decorative layer, behind every section after the hero */
+    .sc-motion .ball-fly {
+      display: block; position: fixed; left: 0; top: 0; z-index: 5;
+      width: 480px; height: 480px; transform-origin: 0 0;
+      pointer-events: none; will-change: transform;
+    }
+    /* .ball-vis carries the scroll opacity (the parent keeps the load fade); .ball-spin the in-plane spin.
+       The four roll frames are stacked and crossfaded by scroll (opacity only): a scrubbed frame sequence. */
+    .ball-vis, .ball-spin { position: absolute; inset: 0; }
+    .ball-spin { will-change: transform; }
+    .ball-spin img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; }
+    .ball-spin .bf { opacity: 0; }
+    .ball-spin .bf0 { opacity: 1; }
+    .ball-shade {
+      position: absolute; inset: .8%; border-radius: 50%;
+      background: radial-gradient(circle at 66% 30%, rgba(255,214,170,.08) 0, transparent 38%, rgba(4,6,10,.42) 100%);
+    }
+    .ball-shadow {
+      position: absolute; left: 10%; right: 10%; top: 86%; height: 18%; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); opacity: 0;
+    }
+    .sc-motion main > .section, .sc-motion .site-footer { position: relative; z-index: 6; }
+    .sc-motion #resources { padding-top: 40px; }
+
+    /* the page ground: three fixed washes crossfaded by scroll (opacity only) */
+    .sc-motion .ground { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .ground i { position: absolute; inset: 0; }
+    .ground .g0 { background: radial-gradient(130% 85% at 40% 0%, #10203a 0%, #0a1222 45%, #07090d 100%); }
+    .ground .g1 { opacity: 0; will-change: opacity; background: radial-gradient(80% 55% at 88% 8%, rgba(77,163,255,.07), transparent 70%), #07090d; }
+    .ground .g2 { opacity: 0; will-change: opacity; background: radial-gradient(55% 50% at 84% 62%, rgba(255,138,61,.16), transparent 72%), linear-gradient(180deg, #0a0909 0%, #150e0a 100%); }
+    .vh-probe { position: fixed; left: 0; top: 0; width: 1px; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
+    .sc-motion .vh-probe { display: block; }
+
+    /* keyboard: anything holding focus is shown whole, whatever the scroll says */
+    .sc-motion .card:focus-within, .sc-motion .form-card:focus-within, .sc-motion .after-grid:focus-within { opacity: 1 !important; transform: none !important; }
+
+    /* Phones and portrait screens: art-directed separately. Text on top, ball low on
+       the floor, hoop to the right; a shorter pin. */
+    @media (max-width: 639px), (max-aspect-ratio: 1/1) {
+      .sc-motion .hero { height: 168vh; height: 168svh; margin-bottom: -34vh; margin-bottom: -34svh; }
+      .sc-motion .hero-pin { align-items: flex-start; padding-top: calc(var(--nav-h) + 22px); }
+      .sc-motion .hero-overlay {
+        background: linear-gradient(180deg, rgba(7,9,13,.78) 0%, rgba(7,9,13,.6) 30%, rgba(7,9,13,0) 52%, rgba(7,9,13,0) 100%);
+      }
+      /* the hoop shrinks into the top-right corner, beside (never over) the headline */
+      .hero-scene { --fx: .57; }
+      .sc-motion .hl-hoop { left: auto; right: calc(min(24vw, 128px) * -.18); top: calc(var(--nav-h) + 6px); width: min(24vw, 128px); }
+      .sc-motion .hl-glow { top: 50%; }
+      .ground .g2 { background: radial-gradient(70% 40% at 80% 30%, rgba(255,138,61,.14), transparent 72%), linear-gradient(180deg, #0a0909 0%, #150e0a 100%); }
+    }
+
+    /* ============================================================
+       REDUCED MOTION: the static composite above, complete and still.
        ============================================================ */
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -409,12 +581,13 @@
         animation-duration: .001ms !important; animation-iteration-count: 1 !important;
         transition-duration: .001ms !important; transition-delay: 0s !important;
       }
-      .reveal-on .reveal { opacity: 1; transform: none; }
       .enhanced .card-details, .enhanced .card-details.is-open { transition: none; }
     }
   </style>
 </head>
 <body>
+  <div class="ground" aria-hidden="true"><i class="g0"></i><i class="g1"></i><i class="g2"></i></div>
+  <div class="vh-probe" aria-hidden="true"></div>
 
   <!-- Inline SVG icon sprite -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -456,24 +629,45 @@
 
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <!-- Sources are attached by JS after load, only when the hero is visible,
-           and skipped entirely for reduced-motion / Save-Data users (poster only). -->
-      <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="none"
-             poster="/media/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-        <source data-src="/media/hero-loop.webm" type="video/webm" />
-        <source data-src="/media/hero-loop.mp4" type="video/mp4" />
-      </video>
-      <div class="hero-overlay" aria-hidden="true"></div>
-
-      <div class="wrap hero-content">
-        <h1 class="hero-title reveal" id="hero-title">Welcome</h1>
-        <p class="hero-lede reveal" style="--i:1">A hub of school resources and tools for teachers and staff.</p>
-        <div class="hero-cta reveal" style="--i:2">
-          <a href="#resources" class="btn btn-primary">
-            Browse resources
-            <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
-          </a>
+      <!-- Pinned stage (sticky in motion mode). Plane order, back to front:
+           gym < dim < floor < beam/glow/rings < hoop < scrim < text < fade. The ball flies
+           above all of it as its own fixed layer (.ball-fly, after </main>). -->
+      <div class="hero-pin">
+        <div class="hero-scene" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 639px)" srcset="/media/depth/gym-1080.webp" width="1080" height="608" />
+            <img class="hl hl-bg" src="/media/depth/gym-1920.webp" width="1920" height="1080"
+                 alt="" decoding="async" loading="eager" fetchpriority="high" />
+          </picture>
+          <div class="hl hl-dim"></div>
+          <div class="hl hl-floorwrap">
+            <picture>
+              <source media="(max-width: 639px)" srcset="/media/depth/floor-1080.webp" width="1080" height="302" />
+              <img class="hl-floor" src="/media/depth/floor-1920.webp" width="1920" height="537" alt="" decoding="async" />
+            </picture>
+          </div>
+          <div class="hl hl-beam"></div>
+          <div class="hl hl-glow"></div>
+          <div class="hl hl-rings"><i></i><i></i><i></i></div>
+          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" width="560" height="462" alt="" decoding="async" />
+          <picture>
+            <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
+            <img class="hl hl-ball-static" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+          </picture>
         </div>
+        <div class="hero-overlay" aria-hidden="true"></div>
+
+        <div class="wrap hero-content">
+          <h1 class="hero-title reveal" id="hero-title"><span class="rv-mask"><span class="rv-word">Welcome</span></span></h1>
+          <p class="hero-lede reveal" style="--i:1">A hub of school resources and tools for teachers and staff.</p>
+          <div class="hero-cta reveal" style="--i:2">
+            <a href="#resources" class="btn btn-primary">
+              Browse resources
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="hero-fade" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -481,7 +675,8 @@
     <section class="section" id="resources" aria-labelledby="resources-title">
       <div class="wrap">
         <header class="section-head">
-          <h2 class="section-title reveal" id="resources-title">Resources</h2>
+          <h2 class="section-title reveal" id="resources-title"><span class="rv-mask"><span class="rv-word">Resources</span></span></h2>
+          <span class="head-rule" aria-hidden="true"></span>
         </header>
 
         <ul class="cards stagger">
@@ -725,8 +920,9 @@
     <section class="section contact" id="contact" aria-labelledby="contact-title">
       <div class="wrap contact-inner">
         <header class="section-head">
-          <h2 class="section-title reveal" id="contact-title">Contact</h2>
-          <p class="section-sub reveal">Questions about a resource? Send a message.</p>
+          <h2 class="section-title reveal" id="contact-title"><span class="rv-mask"><span class="rv-word">Contact</span></span></h2>
+          <span class="head-rule" aria-hidden="true"></span>
+          <p class="section-sub reveal"><span class="rv-mask"><span class="rv-word">Questions about a resource?</span></span> <span class="rv-mask"><span class="rv-word">Send a message.</span></span></p>
         </header>
 
         <div class="form-card reveal">
@@ -752,6 +948,24 @@
 
   </main>
 
+  <!-- The one ball (decorative): a fixed layer that flies from the hero to Contact in motion mode -->
+  <div class="ball-fly" aria-hidden="true">
+    <span class="ball-vis">
+      <span class="ball-shadow"></span>
+      <!-- roll frames 0-3 (0/45/90/135 degrees): frame 0 loads with the scene, 1-3 are fetched after first paint -->
+      <span class="ball-spin">
+        <picture>
+          <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
+          <img class="bf bf0" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+        </picture>
+        <img class="bf" data-frame="1" width="720" height="720" alt="" decoding="async" />
+        <img class="bf" data-frame="2" width="720" height="720" alt="" decoding="async" />
+        <img class="bf" data-frame="3" width="720" height="720" alt="" decoding="async" />
+      </span>
+      <span class="ball-shade"></span>
+    </span>
+  </div>
+
   <!-- ============================ FOOTER ============================ -->
   <footer class="site-footer">
     <p class="wrap footer-inner">
@@ -761,12 +975,10 @@
     </p>
   </footer>
 
-  <!-- PAGE INTERACTIONS: nav state, detail toggles, reveal-on-scroll, hero video -->
+  <!-- PAGE INTERACTIONS: detail toggles, nav state, and the scroll scene -->
   <script>
     (function () {
       var root = document.documentElement;
-      var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
-      var hasIO = 'IntersectionObserver' in window;
 
       /* ---- Card detail toggles (details stay open if this never runs) ---- */
       document.querySelectorAll('.card-toggle').forEach(function (btn) {
@@ -782,73 +994,439 @@
 
       /* ---- Nav: background once scrolled ---- */
       var nav = document.getElementById('site-nav');
-      function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 16); }
-      onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
+      function onNav() { nav.classList.toggle('is-scrolled', window.scrollY > 16); }
+      onNav();
+      window.addEventListener('scroll', onNav, { passive: true });
+    })();
+  </script>
 
-      /* ---- Gentle reveal on scroll ---- */
-      document.querySelectorAll('.stagger').forEach(function (group) {
-        Array.prototype.forEach.call(group.children, function (child, i) {
-          child.style.setProperty('--i', String(i % 3));
+  <script>
+    /* Scroll scene. A lean, page-local take on the scroll-craft engine
+       (scrollcraft.js, MIT License, Copyright (c) 2026 Nate Herk): scroll is the
+       timeline, one rAF loop reads scrollY once per frame, measurements are cached
+       and only refreshed on resize / content size change, and every per-frame write
+       is a transform or an opacity. Motion is skipped for reduced motion (also when
+       that changes at runtime), Save-Data, and when a scene plane fails to load. */
+    (function () {
+      var root = document.documentElement;
+      var reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+      var narrowMQ = matchMedia('(max-width: 639px), (max-aspect-ratio: 1/1)');
+      var fineMQ = matchMedia('(hover: hover) and (pointer: fine)');
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) { root.classList.remove('sc-motion'); return; }
+
+      var $ = function (s) { return document.querySelector(s); };
+      var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+      var hero = $('.hero'), pin = $('.hero-pin'), content = $('.hero-content'), cta = $('.hero-cta');
+      var bg = $('.hl-bg'), dim = $('.hl-dim'), floorW = $('.hl-floorwrap'), hoop = $('.hl-hoop');
+      var beam = $('.hl-beam'), glow = $('.hl-glow'), ringBox = $('.hl-rings'), rings = $$('.hl-rings i');
+      var overlay = $('.hero-overlay'), fade = $('.hero-fade');
+      var fly = $('.ball-fly'), flyVis = $('.ball-vis'), flySpin = $('.ball-spin'), flyShadow = $('.ball-shadow');
+      var frames = $$('.ball-spin .bf'), seqOK = false, seqAsked = false;
+      var g1 = $('.ground .g1'), g2 = $('.ground .g2'), probe = $('.vh-probe');
+      var cards = $('.cards'), resTitle = $('#resources-title'), conTitle = $('#contact-title'), formCard = $('.form-card');
+      var afterGrid = $('.after-grid'), siteNav = document.getElementById('site-nav');
+      var planes = [bg, $('.hl-floor'), hoop, frames[0]];
+
+      var on = false, broken = false, dirty = true, raf = 0, heroVis = true, ptr = false;
+      var M = {}, items = [], K = null;
+      var tmx = 0, tmy = 0, pmx = 0, pmy = 0;
+      var touched = [];
+
+      /* ---------- helpers ---------- */
+      function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+      function sm(x) { x = cl(x); return x * x * (3 - 2 * x); }
+      function rm(v, a, b) { return (v - a) / (b - a); }
+      function mix(a, b, t) { return a + (b - a) * t; }
+      function absTop(el) { var t = 0; while (el) { t += el.offsetTop; el = el.offsetParent; } return t; }
+      function absLeft(el) { var t = 0; while (el) { t += el.offsetLeft; el = el.offsetParent; } return t; }
+      // write only when the value changed; remember every element we touch so stop() can clean up
+      function put(el, prop, val) {
+        var k = '_sc_' + prop;
+        if (el[k] === val) return;
+        if (el[k] === undefined) touched.push(el);
+        el[k] = val; el.style[prop] = val;
+      }
+      function T3(x, y, z) { return 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + (z || 0).toFixed(1) + 'px)'; }
+
+      /* ---------- reveal items (scroll-scrubbed, staggered) ---------- */
+      function buildItems() {
+        items = [];
+        function word(el, ref, off) { if (el) items.push({ el: el, ref: ref || el, kind: 'word', off: off || 0 }); }
+        word($('#resources-title .rv-word'), resTitle);
+        var rr = $('#resources .head-rule'); if (rr) items.push({ el: rr, ref: resTitle, kind: 'rule', off: .06 });
+        $$('.cards > .card').forEach(function (c) { items.push({ el: c, ref: c, kind: 'card', off: 0 }); });
+        var ag = $('.after-grid'); if (ag) items.push({ el: ag, ref: ag, kind: 'rise', off: 0 });
+        word($('#contact-title .rv-word'), conTitle);
+        $$('#contact .section-sub .rv-word').forEach(function (w, i) { word(w, w.parentNode.parentNode, .07 + i * .06); });
+        var cr = $('#contact .head-rule'); if (cr) items.push({ el: cr, ref: conTitle, kind: 'rule', off: .06 });
+        if (formCard) items.push({ el: formCard, ref: formCard, kind: 'card', off: .1 });
+      }
+
+      /* ---------- measure (reads only; runs on resize / size change, never per scroll) ---------- */
+      function measure() {
+        dirty = false;
+        var vw = root.clientWidth, vh = probe.offsetHeight || innerHeight;
+        var narrow = narrowMQ.matches;
+        var heroH = hero.offsetHeight, T = Math.max(heroH - vh, 1);
+        var maxY = Math.max(root.scrollHeight - innerHeight, 1);
+        var ctaBottom = content.offsetTop + cta.offsetTop + cta.offsetHeight;
+        var cw = cards.offsetWidth, side = (vw - cw) / 2;
+        var gut = absLeft(cards);
+        var resTop = absTop(document.getElementById('resources'));
+        var conTop = absTop(document.getElementById('contact'));
+        var headTop = absTop(resTitle);
+        var fTop = absTop(formCard), fH = formCard.offsetHeight, fRight = absLeft(formCard) + formCard.offsetWidth;
+        var resMask = resTitle.querySelector('.rv-mask') || resTitle;
+        var headR = absLeft(resMask) + resMask.offsetWidth;
+        var cardsTop = absTop(cards), cardsBot = afterGrid ? absTop(afterGrid) + afterGrid.offsetHeight : cardsTop + cards.offsetHeight;
+        var navB = siteNav.offsetHeight;
+        var firstLeft = null;
+        items.forEach(function (it) {
+          it.top = absTop(it.ref);
+          if (it.kind === 'card' && it.el.parentNode === cards) {
+            if (firstLeft === null) firstLeft = it.el.offsetLeft;
+            it.col = Math.round((it.el.offsetLeft - firstLeft) / Math.max(it.el.offsetWidth, 1));
+          } else it.col = 0;
         });
-      });
-      if (hasIO && !reduceMQ.matches) {
-        var revealIO = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-              revealIO.unobserve(entry.target);
-            }
+        M = { vw: vw, vh: vh, T: T, narrow: narrow, maxY: maxY, resTop: resTop, conTop: conTop };
+
+        /* ball keyframes, in viewport pixels: x, y = centre, d = diameter, r = spin, s = shadow */
+        var k0, pk, dock, S;
+        if (!narrow) {
+          // the same 16:9 cover stage as the CSS; the ball rests right of the centre circle
+          var sw = Math.max(vw, vh * 16 / 9), sh = sw * 9 / 16, ox = (vw - sw) / 2, oy = (vh - sh) / 2;
+          k0 = { x: ox + sw * .72, y: oy + sh * .689, d: sw * .26, s: .9 };
+          // never start over the text column (short landscape screens): slide right, and shrink if needed
+          var textR = content.offsetLeft;
+          [content.querySelector('.rv-mask'), content.querySelector('.hero-lede'), cta.firstElementChild].forEach(function (el) {
+            if (!el) return;
+            var l = el.offsetLeft, n = el.offsetParent;
+            while (n && n !== pin) { l += n.offsetLeft; n = n.offsetParent; }
+            textR = Math.max(textR, l + el.offsetWidth);
           });
-        }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-        document.querySelectorAll('.reveal').forEach(function (el) { revealIO.observe(el); });
-        root.classList.add('reveal-on');
-      }
-
-      /* ---- Hero video: lazy, visible-only, skipped for reduced motion / Save-Data ---- */
-      function initHeroVideo() {
-        var video = document.getElementById('hero-video');
-        if (!video) return;
-        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        var saveData = !!(conn && conn.saveData);
-        if (reduceMQ.matches || saveData) {
-          video.removeAttribute('autoplay');
-          return; // poster only
-        }
-
-        var started = false;
-        function start() {
-          if (started) return;
-          started = true;
-          video.querySelectorAll('source[data-src]').forEach(function (s) {
-            s.src = s.getAttribute('data-src');
-            s.removeAttribute('data-src');
-          });
-          video.load();
-          play();
-        }
-        function play() {
-          var p = video.play();
-          if (p && typeof p.catch === 'function') p.catch(function () {});
-        }
-
-        if (hasIO) {
-          new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) { started ? play() : start(); }
-              else if (started) { video.pause(); }
-            });
-          }, { threshold: 0.1 }).observe(video.closest('.hero'));
+          var minX = textR + 20 + k0.d / 2;
+          if (k0.x < minX) { k0.x = minX; var over = k0.x + k0.d / 2 - (vw + k0.d * .2); if (over > 0) { k0.d -= over; k0.x -= over / 2; } }
+          pk = { x: vw * .5, y: vh * .53, d: Math.min(vh * .74, vw * .44, 660), s: 0 };
         } else {
-          start();
+          var d0 = Math.min(vw * .64, vh * .34, 330);
+          var top0 = ctaBottom + 40;
+          if (top0 + d0 > vh - 14) d0 = Math.max(120, vh - 14 - top0);
+          k0 = { x: vw * .4, y: Math.max(top0 + d0 / 2, vh - 14 - d0 / 2 - vh * .04), d: d0, s: .8 };
+          pk = { x: vw * .5, y: vh * .5, d: Math.min(vw * .86, vh * .44, 380), s: 0 };
         }
+        // dock. Wide margins: it rides in the right margin while the grid scrolls.
+        // Thin margins (phones, tablets): there is no free margin, so it docks beside the Resources
+        // heading (page-anchored, right of the heading text, above the first card) and scrolls away with it.
+        var hm = side < 90;
+        if (!hm) {
+          dock = { x: vw - side / 2, y: vh * .56, d: Math.min(side * .62, 108), s: 0 };
+        } else {
+          var rowH = cardsTop - headTop, dd = Math.max(36, Math.min(64, rowH - 20));
+          dock = { x: gut + cw - dd / 2, Y: headTop + Math.max(dd / 2 + 2, (rowH - 12) / 2), d: dd, s: 0 };
+        }
+        // settle: beside the form when there is room, else beside the Contact heading
+        var free = vw - fRight;
+        if (free >= 200) {
+          var ds = Math.min(free * .6, 250, vh * .32);
+          S = { x: fRight + free * .46, Y: fTop + fH * .42, d: ds, s: .55 };
+        } else {
+          // narrow screens: it comes to rest on the footer line, right under the form
+          var pad = absTop(document.querySelector('.site-footer')) - (fTop + fH);
+          var dn = Math.max(40, Math.min(pad - 8, 64));
+          S = { x: vw - gut - dn / 2 - 4, Y: fTop + fH + pad - dn / 2 - 1, d: dn, s: .6 };
+        }
+        var a2 = .74 * T;
+        var a3 = Math.max(a2 + vh * .2, headTop - vh * (hm ? .42 : .24));
+        var a5 = Math.min(maxY, S.Y - vh * .52);
+        var a4 = Math.max(a3 + 1, Math.min(conTop - vh * .95, a5 - vh * .35));
+        if (a5 <= a4) a5 = a4 + 1;
+        K = { k0: k0, pk: pk, dock: dock, S: S, h0: (narrow ? .1 : .05) * T, a1: .5 * T, a2: a2, a3: a3, a4: a4, a5: a5,
+              hm: hm, hT: headTop, hR: headR, cT: cardsTop, cB: cardsBot, navB: navB,
+              sE: Math.max(vh * .74, S.Y - maxY) };   // the settle fade-in completes by the end of the page
 
-        var onReduceChange = function (e) { if (e.matches) video.pause(); };
-        if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', onReduceChange);
-        else if (reduceMQ.addListener) reduceMQ.addListener(onReduceChange);
+        /* reveal windows: s = element top in the viewport. Full by s1, never past what the page can scroll to */
+        items.forEach(function (it) {
+          var off = (it.off + it.col * .07) * vh;
+          var s0 = vh * .97 - off, s1 = s0 - vh * (it.kind === 'card' ? .32 : .26);
+          var lim = it.top - maxY + 2;
+          if (s1 < lim) { s1 = lim; if (s0 < s1 + vh * .12) s0 = s1 + vh * .12; }
+          it.s0 = s0; it.s1 = s1;
+        });
+
+        M.heroEnd = T + vh;
+        // rings sit on the floor under the ball's peak (layout writes: after every read above)
+        ringBox.style.top = (pk.y + pk.d * .44).toFixed(0) + 'px';
+        ringBox.style.setProperty('--ring', (pk.d * 1.25).toFixed(0) + 'px');
       }
-      if (document.readyState === 'complete') initHeroVideo();
-      else window.addEventListener('load', initHeroVideo);
+
+      /* ---------- per-frame render (writes only) ---------- */
+      function renderHero(p) {
+        var vw = M.vw, vh = M.vh, nar = M.narrow;
+        var A = sm(rm(p, .04, .52));         // planes separate
+        var C = sm(rm(p, .72, 1));           // exit: darken and hand over
+        var P = sm(rm(p, .34, .56)) * (1 - sm(rm(p, .8, .98)));  // second beat
+        var w = 1 - sm(p / .4), px = pmx * w, py = pmy * w;      // pointer, hero opening only
+
+        put(bg, 'transform', T3(-px * 14, -py * 8 - A * vh * .03) + ' scale(' + (1 + .13 * A + .07 * C).toFixed(4) + ')');
+        put(dim, 'opacity', (.05 + .5 * A + .3 * C).toFixed(3));
+        put(floorW, 'transform', 'perspective(' + (vh * 1.1).toFixed(0) + 'px) ' + T3(-px * 22, A * vh * .05) +
+          ' rotateX(' + (A * 26 + C * 8).toFixed(2) + 'deg) scale(' + (1 + .16 * A).toFixed(4) + ')');
+        put(hoop, 'transform', T3(px * 26 + A * vw * (nar ? .32 : .2), py * 12 - A * vh * .62) +
+          ' rotate(' + (A * 14).toFixed(2) + 'deg) scale(' + (1 + .4 * A).toFixed(4) + ')');
+        put(hoop, 'opacity', (1 - sm(rm(p, .22, .46))).toFixed(3));
+        put(beam, 'opacity', (P * .95).toFixed(3));
+        put(glow, 'opacity', P.toFixed(3));
+        for (var i = 0; i < rings.length; i++) {
+          var t = cl(rm(p, .36 + i * .1, .8 + i * .1));
+          put(rings[i], 'transform', 'rotateX(74deg) scale(' + (.25 + 1.5 * t).toFixed(4) + ')');
+          put(rings[i], 'opacity', (Math.sin(Math.PI * t) * .9 * (1 - C)).toFixed(3));
+        }
+        var co;
+        if (!nar) {
+          // the headline sinks back and down behind the ball as it rises
+          put(content, 'transform', T3(px * 6, A * vh * .08) + ' scale(' + (1 - .2 * A).toFixed(4) + ')');
+          co = 1 - sm(rm(p, .12, .44));
+        } else {
+          // phones: type lifts away above the ball before the ball reaches it
+          var A2 = sm(rm(p, .02, .26));
+          put(content, 'transform', T3(0, -A2 * vh * .07) + ' scale(' + (1 - .06 * A2).toFixed(4) + ')');
+          co = 1 - A2;
+        }
+        put(content, 'opacity', co.toFixed(3));
+        var faded = co < .5;
+        if (content._scFaded !== faded) { content._scFaded = faded; content.classList.toggle('is-faded', faded); }
+        put(overlay, 'opacity', (1 - .7 * A).toFixed(3));
+        put(fade, 'opacity', (C * .7).toFixed(3));
+        put(pin, 'opacity', (1 - sm(rm(p, .88, 1))).toFixed(3));
+      }
+
+      function lerpK(a, b, t) { return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), d: mix(a.d, b.d, t), s: mix(a.s, b.s, t) }; }
+
+      /* roll angle (degrees about the horizontal axis) as a function of scroll: two full turns on the
+         roll in, slower through the centre-court beat and the ride, and it settles on a multiple of
+         180 degrees at the end so the ball comes to rest showing frame 0 again */
+      function rollAt(y) {
+        var k = K;
+        if (y <= k.h0) return 0;
+        if (y <= k.a1) return 360 * sm(rm(y, k.h0, k.a1));
+        if (y <= k.a2) return 360 + 90 * rm(y, k.a1, k.a2);
+        if (y <= k.a3) return 450 + 270 * sm(rm(y, k.a2, k.a3));
+        if (y <= k.a4) return 720 + (y - k.a3) * .12;
+        var r4 = 720 + (k.a4 - k.a3) * .12;
+        return mix(r4, Math.ceil(r4 / 180) * 180 + 180, sm(rm(y, k.a4, k.a5)));
+      }
+      /* scrubbed frame sequence: 4 stacked frames 45 degrees apart (the pattern repeats every 180).
+         Hold the nearest frame, crossfade into the next over the last third of each step. Frames
+         are stacked in order, so the lower one stays opaque and only the upper one fades. */
+      var fo = [1, 0, 0, 0];
+      function setFrames(ang) {
+        var a = 0, b = 1, w = 0;
+        if (seqOK) {
+          var f = ang / 45, i = Math.floor(f);
+          a = ((i % 4) + 4) % 4; b = (a + 1) % 4; w = sm(rm(f - i, .66, 1));
+        }
+        var lo = Math.min(a, b), hi = Math.max(a, b);
+        for (var j = 0; j < 4; j++) fo[j] = 0;
+        fo[lo] = 1; fo[hi] = hi === b ? w : 1 - w;
+        if (!seqOK) fo[1] = 0;
+        for (j = 0; j < 4; j++) put(frames[j], 'opacity', fo[j].toFixed(3));
+      }
+
+      /* Thin margins: keep the ball off the Resources heading, the cards and the nav. Every input is
+         cached by measure(); this only does arithmetic. Returns an opacity (it fades as it squeezes away). */
+      function guard(b, y) {
+        var k = K, g = 12, hv = k.hT - y, cv = k.cT - y, cb = k.cB - y, top0 = k.navB + 8;
+        if (b.x - b.d / 2 < k.hR + g && b.y + b.d / 2 > hv - g && b.y - b.d / 2 < cb + g) b.y = hv - g - b.d / 2;
+        if (b.y + b.d / 2 > cv - g && b.y - b.d / 2 < cb + g) b.y = cv - g - b.d / 2;
+        if (b.y - b.d / 2 < top0) {
+          var bot = b.y + b.d / 2;
+          b.d = Math.max(0, Math.min(b.d, bot - top0)); b.y = bot - b.d / 2;
+        }
+        return cl((b.d - 12) / 28);
+      }
+
+      function renderBall(y) {
+        var k = K, b, r, t, o = 1;
+        var spinRide = function (yy) { return 40 + (yy - k.a3) * .09; };
+        var pk2 = { x: k.pk.x, y: k.pk.y - k.pk.d * .03, d: k.pk.d * 1.04, s: 0 };
+        if (y <= k.h0) { b = k.k0; r = 0; }
+        else if (y <= k.a1) { t = sm(rm(y, k.h0, k.a1)); b = lerpK(k.k0, k.pk, t); r = -42 * t; }
+        else if (y <= k.a2) { t = rm(y, k.a1, k.a2); b = lerpK(k.pk, k.pk, 0); b.d = k.pk.d * (1 + .04 * sm(t)); b.y = k.pk.y - k.pk.d * .03 * sm(t); r = -42 - 30 * t; }
+        else if (k.hm) {
+          // thin margins: glide to the heading dock, ride away with the heading, reappear at the settle spot
+          t = sm(rm(y, k.a2, k.a3));
+          b = lerpK(pk2, { x: k.dock.x, y: k.dock.Y - y, d: k.dock.d, s: 0 }, t);
+          r = mix(-72, 40, t) + (y > k.a3 ? (y - k.a3) * .09 : 0);
+        }
+        else if (y <= k.a3) {
+          t = sm(rm(y, k.a2, k.a3));
+          b = lerpK(pk2, k.dock, t); r = mix(-72, 40, t);
+          b.y -= Math.sin(Math.PI * t) * M.vh * .12;     // a lift on the way over
+        }
+        else if (y <= k.a4) { b = { x: k.dock.x, y: k.dock.y + Math.sin((y - k.a3) / 210) * 6, d: k.dock.d, s: 0 }; r = spinRide(y); }
+        else {
+          t = sm(rm(y, k.a4, k.a5));
+          var anchored = { x: k.S.x, y: k.S.Y - y, d: k.S.d, s: k.S.s };
+          var dk = { x: k.dock.x, y: k.dock.y + Math.sin((k.a4 - k.a3) / 210) * 6, d: k.dock.d, s: 0 };
+          b = lerpK(dk, anchored, t); r = spinRide(k.a4) + 50 * t;
+        }
+        if (k.hm && y > k.h0) {
+          b = { x: b.x, y: b.y, d: b.d, s: b.s };
+          o = guard(b, y);
+          if (o <= 0 && y > k.a3) {
+            // gone with the heading: wait in the margin under the form and fade in as it scrolls into view
+            var sv = k.S.Y - y, e = sm(rm(sv, k.sE + M.vh * .28, k.sE));
+            b = { x: k.S.x, y: sv, d: k.S.d * (.6 + .4 * e), s: k.S.s * e };
+            o = e; r = spinRide(k.a4) + 50 * sm(rm(y, k.a4, k.a5));
+          }
+        }
+        if (y < k.a1) { var w = 1 - sm(y / (k.a1 * .8)); b = { x: b.x + pmx * 18 * w, y: b.y + pmy * 10 * w, d: b.d, s: b.s }; }
+        var sc = b.d / 480;
+        put(fly, 'transform', T3(b.x - b.d / 2, b.y - b.d / 2) + ' scale(' + sc.toFixed(4) + ')');
+        put(flyVis, 'opacity', o.toFixed(3));
+        put(flySpin, 'transform', 'rotate(' + r.toFixed(2) + 'deg)');
+        put(flyShadow, 'opacity', b.s.toFixed(3));
+        setFrames(rollAt(y));
+      }
+
+      function renderItems(y) {
+        var vh = M.vh;
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i], s = it.top - y;
+          var e = cl((it.s0 - s) / (it.s0 - it.s1));
+          if (it.e === e) continue;
+          it.e = e;
+          var el = it.el, q = 1 - e, ee = sm(e);
+          if (e >= 1) { put(el, 'transform', ''); put(el, 'opacity', ''); continue; }
+          if (it.kind === 'card') {
+            put(el, 'transform', 'perspective(1100px) ' + T3(0, (1 - ee) * 64, -(1 - ee) * 180) + ' rotateX(' + ((1 - ee) * 16).toFixed(2) + 'deg)');
+            put(el, 'opacity', sm(rm(e, 0, .7)).toFixed(3));
+          } else if (it.kind === 'word') {
+            put(el, 'transform', 'translate3d(0,' + ((1 - ee) * 108).toFixed(1) + '%,0) rotateX(' + (-(1 - ee) * 50).toFixed(1) + 'deg)');
+            put(el, 'opacity', sm(rm(e, 0, .5)).toFixed(3));
+          } else if (it.kind === 'rule') {
+            put(el, 'transform', 'scaleX(' + ee.toFixed(4) + ')');
+          } else {
+            put(el, 'transform', T3(0, q * 28));
+            put(el, 'opacity', ee.toFixed(3));
+          }
+        }
+      }
+
+      function renderGround(y) {
+        put(g1, 'opacity', sm(rm(y, M.T * .8, M.resTop + M.vh * .35)).toFixed(3));
+        put(g2, 'opacity', sm(rm(y, M.conTop - M.vh * 1.15, Math.min(M.maxY, M.conTop - M.vh * .15))).toFixed(3));
+      }
+
+      function frame() {
+        raf = 0;
+        if (!on) return;
+        var y = window.scrollY;                 // the one scroll read per frame
+        if (dirty) measure();                   // reads happen before any write in this frame
+        var again = false;
+        if (ptr) {
+          pmx += (tmx - pmx) * .08; pmy += (tmy - pmy) * .08;
+          if (Math.abs(tmx - pmx) > .002 || Math.abs(tmy - pmy) > .002) again = true;
+        }
+        if (heroVis || y < M.heroEnd) renderHero(cl(y / M.T));
+        else if (pin._sc_opacity !== '0.000') renderHero(1);
+        renderBall(y);
+        renderGround(y);
+        renderItems(y);
+        if (again) req();
+      }
+      function req() { if (!raf && on) raf = requestAnimationFrame(frame); }
+      function onResize() { dirty = true; req(); }
+      function onPtr(e) { tmx = e.clientX / M.vw * 2 - 1; tmy = e.clientY / M.vh * 2 - 1; req(); }
+      function setPtr() {
+        var want = on && heroVis && fineMQ.matches;
+        if (want === ptr) return;
+        ptr = want;
+        if (want) window.addEventListener('pointermove', onPtr, { passive: true });
+        else { window.removeEventListener('pointermove', onPtr); tmx = tmy = 0; }
+      }
+
+      var heroIO = new IntersectionObserver(function (en) {
+        heroVis = en[en.length - 1].isIntersecting;
+        hero.classList.toggle('is-live', heroVis && on);
+        setPtr(); req();
+      });
+      var ro = new ResizeObserver(function () { dirty = true; req(); });
+
+      function onFocus() { if (on && window.scrollY > M.T * .1) window.scrollTo({ top: 0, behavior: 'instant' }); }
+
+      function start() {
+        if (on || broken) return;
+        on = true;
+        root.classList.add('sc-motion');
+        buildItems();
+        dirty = true;
+        window.addEventListener('scroll', req, { passive: true });
+        window.addEventListener('resize', onResize, { passive: true });
+        heroIO.observe(hero);
+        ro.observe(document.getElementById('main'));
+        content.addEventListener('focusin', onFocus);
+        req();
+      }
+      function stop() {
+        if (!on) return;
+        on = false;
+        if (raf) cancelAnimationFrame(raf); raf = 0;
+        window.removeEventListener('scroll', req);
+        window.removeEventListener('resize', onResize);
+        heroIO.disconnect(); ro.disconnect();
+        content.removeEventListener('focusin', onFocus);
+        heroVis = true; setPtr();
+        touched.forEach(function (el) { el.style.transform = ''; el.style.opacity = ''; el._sc_transform = el._sc_opacity = undefined; });
+        touched = [];
+        items.forEach(function (it) { it.e = undefined; });
+        content.classList.remove('is-faded'); content._scFaded = undefined;
+        hero.classList.remove('is-live');
+        root.classList.remove('sc-motion', 'scene-ready');
+      }
+      function sync() {
+        var allow = !reduceMQ.matches && !(conn && conn.saveData) && !broken;
+        if (allow) start(); else stop();
+        if (allow && ready) { root.classList.add('scene-ready'); loadSeq(); }
+      }
+
+      /* ---------- decode every plane before revealing the scene; any failure = static poster ---------- */
+      var ready = false;
+      function whenLoaded(img) {
+        return new Promise(function (res, rej) {
+          if (img.complete) return img.naturalWidth ? res() : rej(img);
+          img.addEventListener('load', function () { res(); }, { once: true });
+          img.addEventListener('error', function () { rej(img); }, { once: true });
+        }).then(function () { return img.decode ? img.decode().catch(function () {}) : null; });
+      }
+      /* roll frames 1-3: fetched only in motion mode, after the scene is up, at the size frame 0 got */
+      function loadSeq() {
+        if (seqAsked || !ready || !on) return;
+        seqAsked = true;
+        var size = /-400\.webp/.test(frames[0].currentSrc || frames[0].src) ? '400' : '720';
+        var go = function () {
+          Promise.all(frames.slice(1).map(function (img) {
+            img.src = '/media/depth/ball-' + img.getAttribute('data-frame') + '-' + size + '.webp';
+            return whenLoaded(img);
+          })).then(function () { seqOK = true; req(); }, function () {});
+        };
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 300);
+      }
+      Promise.all(planes.map(whenLoaded)).then(function () {
+        ready = true;
+        if (on) root.classList.add('scene-ready');
+        loadSeq();
+      }, function () {
+        broken = true;
+        planes.concat($$('.hl-ball-static')).forEach(function (img) { if (img.complete && !img.naturalWidth) img.style.display = 'none'; });
+        stop();
+      });
+
+      if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', sync);
+      else if (reduceMQ.addListener) reduceMQ.addListener(sync);
+      if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', onResize);
+      sync();
     })();
   </script>
 
