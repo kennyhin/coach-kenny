@@ -18,6 +18,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
+  <link rel="preload" as="image" href="/media/depth/hero-bg.webp" type="image/webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -139,24 +140,69 @@
        HERO
        ============================================================ */
     .hero {
+      --hp: 0;          /* hero scroll progress 0..1, written by JS while the hero is on screen */
+      --travel: 200px;  /* layer travel at --hp = 1 is a fraction of this; keeps motion under ~120px */
       position: relative; isolation: isolate;
-      min-height: 55vh; min-height: 55svh;
+      min-height: 64vh; min-height: 64svh;
       display: flex; align-items: center;
       padding: calc(var(--nav-h) + 32px) 0 56px;
       overflow: hidden;
       background: radial-gradient(120% 80% at 30% 0%, #0d1628 0%, var(--bg) 70%);
     }
-    .hero-video {
-      position: absolute; inset: 0; z-index: -2;
-      width: 100%; height: 100%; object-fit: cover;
-      pointer-events: none;
+
+    /* Layered depth stage: one 1344x756 (16:9) scene split into bg / mid / fg.
+       Back layers sit behind the text, the fg layer in front of it. */
+    .hero-depth {
+      position: absolute; inset: 0;
+      overflow: hidden; pointer-events: none;
+      container-type: size;
     }
+    .hero-depth-back { z-index: -2; }
+    .hero-depth-front {
+      z-index: 2;
+      /* fade under the (transparent) nav and into the page at the bottom */
+      -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--nav-h) * .5), #000 calc(var(--nav-h) + 56px), #000 70%, transparent 100%);
+              mask-image: linear-gradient(180deg, transparent calc(var(--nav-h) * .5), #000 calc(var(--nav-h) + 56px), #000 70%, transparent 100%);
+    }
+    .hero-stage { position: absolute; inset: 0; }
+    @supports (width: 1cqw) {
+      /* object-fit: cover math for the whole stage, centred in the hero */
+      .hero-stage {
+        inset: auto;
+        width:  max(100cqw, 100cqh * 16 / 9);
+        height: max(100cqh, 100cqw * 9 / 16);
+        left: calc((100cqw - max(100cqw, 100cqh * 16 / 9)) / 2);
+        top:  calc((100cqh - max(100cqh, 100cqw * 9 / 16)) / 2);
+      }
+    }
+    .hero-layer {
+      position: absolute; display: block; max-width: none;
+      pointer-events: none; user-select: none; -webkit-user-select: none;
+      animation: depth-in .6s ease-out both;
+    }
+    .hero-bg  { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .hero-mid { left: 0; top: 50%; width: 100%; height: 50%; object-fit: cover; object-position: 50% 100%; animation-delay: .1s; }
+    .hero-fg  { left: 57.2%; top: 0; width: 42.8%; height: 95.5%; object-fit: contain; object-position: 0 0; animation-delay: .2s; }
+    @keyframes depth-in { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Scroll-driven offsets (identity while --hp is 0; Y only, tiny X drift on fg) */
+    .hero-bg  { transform: translate3d(0, calc(var(--hp) * var(--travel) * -0.10), 0); }
+    .hero-mid { transform: translate3d(0, calc(var(--hp) * var(--travel) * -0.22), 0); }
+    .hero-fg  { transform: translate3d(calc(var(--hp) * 12px), calc(var(--hp) * var(--travel) * -0.55), 0); }
+    .depth-live .hero-layer, .depth-live .hero-content { will-change: transform; }
+
+    /* Left-to-right scrim for the text column + bottom fade into the page */
     .hero-overlay {
-      position: absolute; inset: 0; z-index: -1;
+      position: absolute; inset: 0; z-index: -1; pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.74) 45%, rgba(7,9,13,.84) 80%, var(--bg) 100%);
+        linear-gradient(180deg, rgba(7,9,13,.55) 0%, rgba(7,9,13,0) 24%, rgba(7,9,13,0) 56%, rgba(7,9,13,.72) 84%, var(--bg) 100%),
+        linear-gradient(90deg, rgba(7,9,13,.9) 0%, rgba(7,9,13,.82) 32%, rgba(7,9,13,.52) 56%, rgba(7,9,13,0) 80%);
     }
-    .hero-content { position: relative; }
+    .hero-content {
+      position: relative; z-index: 1;
+      transform: translate3d(0, calc(var(--hp) * var(--travel) * -0.38), 0);
+      opacity: calc(1 - clamp(0, (var(--hp) - .15) / .6, 1));
+    }
     .hero-title {
       font-family: var(--display); font-weight: 800;
       font-size: clamp(48px, 13vw, 84px);
@@ -378,10 +424,28 @@
        ============================================================ */
     /* Phones: a shorter hero so "Resources" and the first card show on the first screen */
     @media (max-width: 639px) {
-      .hero { min-height: 28vh; min-height: 28svh; padding: calc(var(--nav-h) + 16px) 0 28px; }
+      .hero { --travel: 150px; min-height: 38vh; min-height: 38svh; padding: calc(var(--nav-h) + 16px) 0 28px; }
       .hero-cta { margin-top: 20px; }
+      /* Text spans the full width here, so the scrim stays strong all the way across */
+      .hero-overlay {
+        background:
+          linear-gradient(180deg, rgba(7,9,13,.5) 0%, rgba(7,9,13,0) 26%, rgba(7,9,13,0) 52%, rgba(7,9,13,.7) 82%, var(--bg) 100%),
+          linear-gradient(90deg, rgba(7,9,13,.86) 0%, rgba(7,9,13,.74) 55%, rgba(7,9,13,.5) 100%);
+      }
       #resources { padding-top: 32px; }
       #resources .section-head { margin-bottom: 20px; }
+    }
+    /* Phones, portrait tablets, landscape phones: the full composite would put the
+       ball over the lede, so show just the ball, tucked into the bottom-right corner. */
+    @media (max-width: 639px), (max-aspect-ratio: 1/1), (max-height: 520px) {
+      .hero-depth-front .hero-stage { inset: 0; width: auto; height: auto; }
+      .hero-fg {
+        --fgw: clamp(168px, min(34vw, 46vh), 320px);
+        left: auto; top: auto;
+        right: calc(var(--fgw) * -.40); bottom: calc(var(--fgw) * -.27);
+        width: var(--fgw); height: auto; aspect-ratio: 575 / 722;
+        clip-path: inset(40% 24% 0 0);
+      }
     }
     @media (max-width: 359px) {
       :root { --gutter: 14px; }
@@ -390,7 +454,7 @@
     }
     @media (min-width: 760px) {
       :root { --gutter: 32px; --nav-h: 64px; }
-      .hero { min-height: 56vh; padding-bottom: 72px; }
+      .hero { min-height: 72vh; min-height: 72svh; padding-bottom: 72px; }
       .section { padding: 88px 0; }
       .card { padding: 22px; }
       .form-card { padding: 32px; }
@@ -411,6 +475,9 @@
       }
       .reveal-on .reveal { opacity: 1; transform: none; }
       .enhanced .card-details, .enhanced .card-details.is-open { transition: none; }
+      /* Depth hero: static composite, no fade-in, text fully visible */
+      .hero-layer { animation: none !important; opacity: 1; transform: none !important; will-change: auto; }
+      .hero-content { transform: none !important; opacity: 1 !important; will-change: auto; }
     }
   </style>
 </head>
@@ -456,13 +523,16 @@
 
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <!-- Sources are attached by JS after load, only when the hero is visible,
-           and skipped entirely for reduced-motion / Save-Data users (poster only). -->
-      <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="none"
-             poster="/media/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-        <source data-src="/media/hero-loop.webm" type="video/webm" />
-        <source data-src="/media/hero-loop.mp4" type="video/mp4" />
-      </video>
+      <!-- Layered depth stage (decorative). Order: bg < mid < overlay < text < fg.
+           Static composite without JS; scroll offsets via --hp are skipped for reduced-motion / Save-Data. -->
+      <div class="hero-depth hero-depth-back" aria-hidden="true">
+        <div class="hero-stage">
+          <img class="hero-layer hero-bg" src="/media/depth/hero-bg.webp" width="1344" height="756"
+               alt="" aria-hidden="true" decoding="async" loading="eager" fetchpriority="high" />
+          <img class="hero-layer hero-mid" src="/media/depth/hero-mid.webp" width="1344" height="378"
+               alt="" aria-hidden="true" decoding="async" />
+        </div>
+      </div>
       <div class="hero-overlay" aria-hidden="true"></div>
 
       <div class="wrap hero-content">
@@ -473,6 +543,13 @@
             Browse resources
             <svg class="icon" aria-hidden="true"><use href="#i-chevron-d"/></svg>
           </a>
+        </div>
+      </div>
+
+      <div class="hero-depth hero-depth-front" aria-hidden="true">
+        <div class="hero-stage">
+          <img class="hero-layer hero-fg" src="/media/depth/hero-fg.webp" width="575" height="722"
+               alt="" aria-hidden="true" decoding="async" />
         </div>
       </div>
     </section>
@@ -761,7 +838,7 @@
     </p>
   </footer>
 
-  <!-- PAGE INTERACTIONS: nav state, detail toggles, reveal-on-scroll, hero video -->
+  <!-- PAGE INTERACTIONS: nav state, detail toggles, reveal-on-scroll, depth hero -->
   <script>
     (function () {
       var root = document.documentElement;
@@ -805,50 +882,59 @@
         root.classList.add('reveal-on');
       }
 
-      /* ---- Hero video: lazy, visible-only, skipped for reduced motion / Save-Data ---- */
-      function initHeroVideo() {
-        var video = document.getElementById('hero-video');
-        if (!video) return;
+      /* ---- Depth hero: scroll progress -> --hp, only while the hero is on screen.
+              Skipped for reduced motion (also when it changes at runtime) and Save-Data. ---- */
+      (function () {
+        var hero = document.querySelector('.hero');
+        if (!hero) return;
         var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        var saveData = !!(conn && conn.saveData);
-        if (reduceMQ.matches || saveData) {
-          video.removeAttribute('autoplay');
-          return; // poster only
-        }
+        if (conn && conn.saveData) return; // static composite
 
-        var started = false;
-        function start() {
-          if (started) return;
-          started = true;
-          video.querySelectorAll('source[data-src]').forEach(function (s) {
-            s.src = s.getAttribute('data-src');
-            s.removeAttribute('data-src');
-          });
-          video.load();
-          play();
+        var enabled = false, onScreen = !hasIO, listening = false, queued = false, heroH = 1;
+
+        function measure() { heroH = hero.offsetHeight || 1; }
+        function write() {
+          queued = false;
+          var p = window.scrollY / heroH;
+          p = p < 0 ? 0 : (p > 1 ? 1 : p);
+          hero.style.setProperty('--hp', p.toFixed(4));
         }
-        function play() {
-          var p = video.play();
-          if (p && typeof p.catch === 'function') p.catch(function () {});
+        function onHeroScroll() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(write);
+        }
+        function update() {
+          var run = enabled && onScreen;
+          if (run === listening) return;
+          listening = run;
+          if (run) {
+            measure();
+            write();
+            window.addEventListener('scroll', onHeroScroll, { passive: true });
+          } else {
+            window.removeEventListener('scroll', onHeroScroll);
+            if (enabled) write(); // settle on the final value as the hero leaves
+          }
+          hero.classList.toggle('depth-live', run);
+        }
+        function sync() {
+          enabled = !reduceMQ.matches;
+          if (!enabled) hero.style.removeProperty('--hp');
+          update();
         }
 
         if (hasIO) {
           new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) { started ? play() : start(); }
-              else if (started) { video.pause(); }
-            });
-          }, { threshold: 0.1 }).observe(video.closest('.hero'));
-        } else {
-          start();
+            onScreen = entries[entries.length - 1].isIntersecting;
+            update();
+          }).observe(hero);
         }
-
-        var onReduceChange = function (e) { if (e.matches) video.pause(); };
-        if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', onReduceChange);
-        else if (reduceMQ.addListener) reduceMQ.addListener(onReduceChange);
-      }
-      if (document.readyState === 'complete') initHeroVideo();
-      else window.addEventListener('load', initHeroVideo);
+        window.addEventListener('resize', function () { if (listening) { measure(); onHeroScroll(); } }, { passive: true });
+        if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', sync);
+        else if (reduceMQ.addListener) reduceMQ.addListener(sync);
+        sync();
+      })();
     })();
   </script>
 
