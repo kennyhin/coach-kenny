@@ -18,8 +18,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
-  <link rel="preload" as="image" href="/media/depth/hero-bg.webp" type="image/webp" fetchpriority="high" />
-  <link rel="preload" as="image" href="/media/depth/hero-ball.webp" type="image/webp" />
+  <link rel="preload" as="image" href="/media/depth/gym-1080.webp" type="image/webp" media="(max-width: 639px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/media/depth/gym-1920.webp" type="image/webp" media="(min-width: 640px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/media/depth/ball-0-400.webp" type="image/webp" media="(max-width: 639px)" />
+  <link rel="preload" as="image" href="/media/depth/ball-0-720.webp" type="image/webp" media="(min-width: 640px)" />
   <!-- Motion mode is opted into before first paint; without JS (or with reduced motion / Save-Data) the page stays static -->
   <script>
     (function (d) {
@@ -148,7 +150,7 @@
     .nav-links a:hover { color: #fff; background: rgba(255,255,255,.06); }
 
     /* ============================================================
-       HERO: one 1344x756 stage split into planes (bg, floor, net, ball).
+       HERO: one 16:9 stage split into planes (gym, floor, hoop, ball).
        Static composite by default (no JS, reduced motion, Save-Data).
        html.sc-motion turns it into a pinned, scroll-driven scene.
        ============================================================ */
@@ -165,32 +167,31 @@
       position: absolute; inset: 0; z-index: -2;
       overflow: hidden; pointer-events: none;
       container-type: size;
+      --fx: .5;   /* horizontal focus of the cover crop */
     }
+    .hero-scene picture, .ball-spin picture { display: contents; }
     .hl { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
     .hl-bg { inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 52%; }
     .hl-dim, .hero-fade { inset: 0; background: #05070b; opacity: 0; }
-    .hl-floorwrap { left: 0; top: 50%; width: 100%; height: 50%; transform-origin: 50% 0; }
-    .hl-floor {
-      width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%;
-      /* soften the hard top edge of the floor plate into the gym */
-      -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%);
-              mask-image: linear-gradient(180deg, transparent 0, #000 9%);
-    }
-    .hl-net { right: 0; top: 0; width: 17.7%; height: auto; transform-origin: 30% 10%; }
-    .hl-ball-static { left: 57.2%; top: 39.3%; width: 31.8%; height: auto; }
+    /* the floor cutout is the bottom 49.7% of the same frame (its top edge is already feathered) */
+    .hl-floorwrap { left: 0; top: 50.3%; width: 100%; height: 49.7%; transform-origin: 50% 0; }
+    .hl-floor { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+    .hl-hoop { right: 0; top: calc(var(--nav-h) + 8px); width: 22%; height: auto; transform-origin: 50% 20%; }
+    .hl-ball-static { left: 59%; top: 45.8%; width: 26%; height: auto; }
     .hl-beam, .hl-glow, .hl-rings { display: none; }
     @supports (width: 1cqw) {
       /* object-fit: cover maths for the whole 16:9 stage, shared by every plane */
       .hero-scene > * {
         --sw: max(100cqw, 100cqh * 16 / 9);
         --sh: calc(var(--sw) * 9 / 16);
-        --ox: calc((100cqw - var(--sw)) / 2);
+        --ox: calc((100cqw - var(--sw)) * var(--fx));
         --oy: calc((100cqh - var(--sh)) / 2);
       }
       .hl-bg { inset: auto; left: var(--ox); top: var(--oy); width: var(--sw); height: var(--sh); }
-      .hl-floorwrap { left: var(--ox); top: calc(var(--oy) + var(--sh) / 2); width: var(--sw); height: calc(var(--sh) / 2); }
-      .hl-net { right: auto; left: calc(var(--ox) + var(--sw) * 1106 / 1344); top: max(var(--oy), var(--nav-h) + 4px); width: calc(var(--sw) * 238 / 1344); }
-      .hl-ball-static { left: calc(var(--ox) + var(--sw) * 769 / 1344); top: calc(var(--oy) + var(--sh) * 297 / 756); width: calc(var(--sw) * 427 / 1344); }
+      .hl-floorwrap { left: var(--ox); top: calc(var(--oy) + var(--sh) * .503); width: var(--sw); height: calc(var(--sh) * .497); }
+      .hl-hoop { right: auto; left: calc(var(--ox) + var(--sw) * .755); top: max(var(--oy) + var(--sh) * .06, var(--nav-h) + 8px); width: calc(var(--sw) * .22); }
+      /* the ball rests on the floor right of the centre circle: centre (72%, 68.9%), diameter 26% of the stage width */
+      .hl-ball-static { left: calc(var(--ox) + var(--sw) * .59); top: calc(var(--oy) + var(--sh) * .689 - var(--sw) * .13); width: calc(var(--sw) * .26); }
     }
 
     /* Left scrim for the text column + soft top under the nav */
@@ -230,6 +231,7 @@
     .section-title {
       font-family: var(--display); font-weight: 800;
       font-size: clamp(36px, 9vw, 52px); line-height: 1;
+      width: -moz-fit-content; width: fit-content; max-width: 100%;
       text-transform: uppercase; letter-spacing: .01em; color: #fff;
     }
     .section-sub { margin-top: 10px; font-size: 17px; color: var(--muted); max-width: 56ch; }
@@ -441,7 +443,7 @@
       #resources .section-head { margin-bottom: 20px; }
     }
     /* Static composite on phones / portrait / landscape phones: the full stage would put
-       the ball over the lede, so tuck the ball into the bottom-right corner, no net. */
+       the ball over the lede, so tuck the ball into the bottom-right corner, no hoop. */
     @media (max-width: 639px), (max-aspect-ratio: 1/1), (max-height: 520px) {
       .hl-ball-static {
         --bw: clamp(150px, min(32vw, 44vh), 300px);
@@ -449,7 +451,7 @@
         right: calc(var(--bw) * -.22); bottom: calc(var(--bw) * -.4);
         width: var(--bw);
       }
-      html:not(.sc-motion) .hl-net { display: none; }
+      html:not(.sc-motion) .hl-hoop { display: none; }
     }
     @media (max-width: 359px) {
       :root { --gutter: 14px; }
@@ -517,7 +519,7 @@
     .hero-content.is-faded { pointer-events: none; }
 
     .sc-motion .hero.is-live .hl-bg, .sc-motion .hero.is-live .hl-floorwrap,
-    .sc-motion .hero.is-live .hl-net, .sc-motion .hero.is-live .hero-content { will-change: transform, opacity; }
+    .sc-motion .hero.is-live .hl-hoop, .sc-motion .hero.is-live .hero-content { will-change: transform, opacity; }
 
     /* the ONE ball: a fixed decorative layer, behind every section after the hero */
     .sc-motion .ball-fly {
@@ -525,9 +527,15 @@
       width: 480px; height: 480px; transform-origin: 0 0;
       pointer-events: none; will-change: transform;
     }
-    .ball-fly img { position: relative; width: 100%; height: 100%; max-width: none; will-change: transform; }
+    /* .ball-vis carries the scroll opacity (the parent keeps the load fade); .ball-spin the in-plane spin.
+       The four roll frames are stacked and crossfaded by scroll (opacity only): a scrubbed frame sequence. */
+    .ball-vis, .ball-spin { position: absolute; inset: 0; }
+    .ball-spin { will-change: transform; }
+    .ball-spin img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; }
+    .ball-spin .bf { opacity: 0; }
+    .ball-spin .bf0 { opacity: 1; }
     .ball-shade {
-      position: absolute; inset: 1.5%; border-radius: 50%;
+      position: absolute; inset: .8%; border-radius: 50%;
       background: radial-gradient(circle at 66% 30%, rgba(255,214,170,.08) 0, transparent 38%, rgba(4,6,10,.42) 100%);
     }
     .ball-shadow {
@@ -557,7 +565,9 @@
       .sc-motion .hero-overlay {
         background: linear-gradient(180deg, rgba(7,9,13,.78) 0%, rgba(7,9,13,.6) 30%, rgba(7,9,13,0) 52%, rgba(7,9,13,0) 100%);
       }
-      .sc-motion .hl-net { left: auto; right: -3%; top: 35%; width: min(34%, 200px); }
+      /* the hoop shrinks into the top-right corner, beside (never over) the headline */
+      .hero-scene { --fx: .57; }
+      .sc-motion .hl-hoop { left: auto; right: calc(min(24vw, 128px) * -.18); top: calc(var(--nav-h) + 6px); width: min(24vw, 128px); }
       .sc-motion .hl-glow { top: 50%; }
       .ground .g2 { background: radial-gradient(70% 40% at 80% 30%, rgba(255,138,61,.14), transparent 72%), linear-gradient(180deg, #0a0909 0%, #150e0a 100%); }
     }
@@ -620,21 +630,30 @@
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
       <!-- Pinned stage (sticky in motion mode). Plane order, back to front:
-           gym < dim < floor < beam/glow/rings < net < scrim < text < fade. The ball flies
+           gym < dim < floor < beam/glow/rings < hoop < scrim < text < fade. The ball flies
            above all of it as its own fixed layer (.ball-fly, after </main>). -->
       <div class="hero-pin">
         <div class="hero-scene" aria-hidden="true">
-          <img class="hl hl-bg" src="/media/depth/hero-bg.webp" width="1344" height="756"
-               alt="" decoding="async" loading="eager" fetchpriority="high" />
+          <picture>
+            <source media="(max-width: 639px)" srcset="/media/depth/gym-1080.webp" width="1080" height="608" />
+            <img class="hl hl-bg" src="/media/depth/gym-1920.webp" width="1920" height="1080"
+                 alt="" decoding="async" loading="eager" fetchpriority="high" />
+          </picture>
           <div class="hl hl-dim"></div>
           <div class="hl hl-floorwrap">
-            <img class="hl-floor" src="/media/depth/hero-mid.webp" width="1344" height="378" alt="" decoding="async" />
+            <picture>
+              <source media="(max-width: 639px)" srcset="/media/depth/floor-1080.webp" width="1080" height="302" />
+              <img class="hl-floor" src="/media/depth/floor-1920.webp" width="1920" height="537" alt="" decoding="async" />
+            </picture>
           </div>
           <div class="hl hl-beam"></div>
           <div class="hl hl-glow"></div>
           <div class="hl hl-rings"><i></i><i></i><i></i></div>
-          <img class="hl hl-net" src="/media/depth/hero-net.webp" width="238" height="434" alt="" decoding="async" />
-          <img class="hl hl-ball-static" src="/media/depth/hero-ball.webp" width="480" height="480" alt="" decoding="async" />
+          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" width="560" height="462" alt="" decoding="async" />
+          <picture>
+            <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
+            <img class="hl hl-ball-static" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+          </picture>
         </div>
         <div class="hero-overlay" aria-hidden="true"></div>
 
@@ -931,9 +950,20 @@
 
   <!-- The one ball (decorative): a fixed layer that flies from the hero to Contact in motion mode -->
   <div class="ball-fly" aria-hidden="true">
-    <span class="ball-shadow"></span>
-    <img src="/media/depth/hero-ball.webp" width="480" height="480" alt="" decoding="async" />
-    <span class="ball-shade"></span>
+    <span class="ball-vis">
+      <span class="ball-shadow"></span>
+      <!-- roll frames 0-3 (0/45/90/135 degrees): frame 0 loads with the scene, 1-3 are fetched after first paint -->
+      <span class="ball-spin">
+        <picture>
+          <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
+          <img class="bf bf0" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+        </picture>
+        <img class="bf" data-frame="1" width="720" height="720" alt="" decoding="async" />
+        <img class="bf" data-frame="2" width="720" height="720" alt="" decoding="async" />
+        <img class="bf" data-frame="3" width="720" height="720" alt="" decoding="async" />
+      </span>
+      <span class="ball-shade"></span>
+    </span>
   </div>
 
   <!-- ============================ FOOTER ============================ -->
@@ -988,13 +1018,15 @@
       var $ = function (s) { return document.querySelector(s); };
       var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
       var hero = $('.hero'), pin = $('.hero-pin'), content = $('.hero-content'), cta = $('.hero-cta');
-      var bg = $('.hl-bg'), dim = $('.hl-dim'), floorW = $('.hl-floorwrap'), net = $('.hl-net');
+      var bg = $('.hl-bg'), dim = $('.hl-dim'), floorW = $('.hl-floorwrap'), hoop = $('.hl-hoop');
       var beam = $('.hl-beam'), glow = $('.hl-glow'), ringBox = $('.hl-rings'), rings = $$('.hl-rings i');
       var overlay = $('.hero-overlay'), fade = $('.hero-fade');
-      var fly = $('.ball-fly'), flyImg = $('.ball-fly img'), flyShadow = $('.ball-shadow');
+      var fly = $('.ball-fly'), flyVis = $('.ball-vis'), flySpin = $('.ball-spin'), flyShadow = $('.ball-shadow');
+      var frames = $$('.ball-spin .bf'), seqOK = false, seqAsked = false;
       var g1 = $('.ground .g1'), g2 = $('.ground .g2'), probe = $('.vh-probe');
       var cards = $('.cards'), resTitle = $('#resources-title'), conTitle = $('#contact-title'), formCard = $('.form-card');
-      var planes = [bg, $('.hl-floor'), net, flyImg];
+      var afterGrid = $('.after-grid'), siteNav = document.getElementById('site-nav');
+      var planes = [bg, $('.hl-floor'), hoop, frames[0]];
 
       var on = false, broken = false, dirty = true, raf = 0, heroVis = true, ptr = false;
       var M = {}, items = [], K = null;
@@ -1045,6 +1077,10 @@
         var conTop = absTop(document.getElementById('contact'));
         var headTop = absTop(resTitle);
         var fTop = absTop(formCard), fH = formCard.offsetHeight, fRight = absLeft(formCard) + formCard.offsetWidth;
+        var resMask = resTitle.querySelector('.rv-mask') || resTitle;
+        var headR = absLeft(resMask) + resMask.offsetWidth;
+        var cardsTop = absTop(cards), cardsBot = afterGrid ? absTop(afterGrid) + afterGrid.offsetHeight : cardsTop + cards.offsetHeight;
+        var navB = siteNav.offsetHeight;
         var firstLeft = null;
         items.forEach(function (it) {
           it.top = absTop(it.ref);
@@ -1058,8 +1094,9 @@
         /* ball keyframes, in viewport pixels: x, y = centre, d = diameter, r = spin, s = shadow */
         var k0, pk, dock, S;
         if (!narrow) {
-          var s = Math.max(vw / 1344, vh / 756), ox = (vw - 1344 * s) / 2, oy = (vh - 756 * s) / 2;
-          k0 = { x: ox + 982.5 * s, y: oy + 509.5 * s, d: 427 * s, s: .9 };
+          // the same 16:9 cover stage as the CSS; the ball rests right of the centre circle
+          var sw = Math.max(vw, vh * 16 / 9), sh = sw * 9 / 16, ox = (vw - sw) / 2, oy = (vh - sh) / 2;
+          k0 = { x: ox + sw * .72, y: oy + sh * .689, d: sw * .26, s: .9 };
           // never start over the text column (short landscape screens): slide right, and shrink if needed
           var textR = content.offsetLeft;
           [content.querySelector('.rv-mask'), content.querySelector('.hero-lede'), cta.firstElementChild].forEach(function (el) {
@@ -1078,9 +1115,16 @@
           k0 = { x: vw * .4, y: Math.max(top0 + d0 / 2, vh - 14 - d0 / 2 - vh * .04), d: d0, s: .8 };
           pk = { x: vw * .5, y: vh * .5, d: Math.min(vw * .86, vh * .44, 380), s: 0 };
         }
-        // dock: rides in the right margin while the grid scrolls (behind the cards when the margin is thin)
-        var dd = side >= 90 ? Math.min(side * .62, 108) : (narrow ? 76 : 64);
-        dock = { x: side >= 90 ? vw - side / 2 : vw - Math.max(side, 16) * .45, y: vh * .56, d: dd, s: 0 };
+        // dock. Wide margins: it rides in the right margin while the grid scrolls.
+        // Thin margins (phones, tablets): there is no free margin, so it docks beside the Resources
+        // heading (page-anchored, right of the heading text, above the first card) and scrolls away with it.
+        var hm = side < 90;
+        if (!hm) {
+          dock = { x: vw - side / 2, y: vh * .56, d: Math.min(side * .62, 108), s: 0 };
+        } else {
+          var rowH = cardsTop - headTop, dd = Math.max(36, Math.min(64, rowH - 20));
+          dock = { x: gut + cw - dd / 2, Y: headTop + Math.max(dd / 2 + 2, (rowH - 12) / 2), d: dd, s: 0 };
+        }
         // settle: beside the form when there is room, else beside the Contact heading
         var free = vw - fRight;
         if (free >= 200) {
@@ -1093,11 +1137,13 @@
           S = { x: vw - gut - dn / 2 - 4, Y: fTop + fH + pad - dn / 2 - 1, d: dn, s: .6 };
         }
         var a2 = .74 * T;
-        var a3 = Math.max(a2 + vh * .2, headTop - vh * .24);
+        var a3 = Math.max(a2 + vh * .2, headTop - vh * (hm ? .42 : .24));
         var a5 = Math.min(maxY, S.Y - vh * .52);
         var a4 = Math.max(a3 + 1, Math.min(conTop - vh * .95, a5 - vh * .35));
         if (a5 <= a4) a5 = a4 + 1;
-        K = { k0: k0, pk: pk, dock: dock, S: S, h0: (narrow ? .1 : .05) * T, a1: .5 * T, a2: a2, a3: a3, a4: a4, a5: a5 };
+        K = { k0: k0, pk: pk, dock: dock, S: S, h0: (narrow ? .1 : .05) * T, a1: .5 * T, a2: a2, a3: a3, a4: a4, a5: a5,
+              hm: hm, hT: headTop, hR: headR, cT: cardsTop, cB: cardsBot, navB: navB,
+              sE: Math.max(vh * .74, S.Y - maxY) };   // the settle fade-in completes by the end of the page
 
         /* reveal windows: s = element top in the viewport. Full by s1, never past what the page can scroll to */
         items.forEach(function (it) {
@@ -1126,9 +1172,9 @@
         put(dim, 'opacity', (.05 + .5 * A + .3 * C).toFixed(3));
         put(floorW, 'transform', 'perspective(' + (vh * 1.1).toFixed(0) + 'px) ' + T3(-px * 22, A * vh * .05) +
           ' rotateX(' + (A * 26 + C * 8).toFixed(2) + 'deg) scale(' + (1 + .16 * A).toFixed(4) + ')');
-        put(net, 'transform', T3(px * 26 + A * vw * (nar ? .32 : .2), py * 12 - A * vh * .62) +
+        put(hoop, 'transform', T3(px * 26 + A * vw * (nar ? .32 : .2), py * 12 - A * vh * .62) +
           ' rotate(' + (A * 14).toFixed(2) + 'deg) scale(' + (1 + .4 * A).toFixed(4) + ')');
-        put(net, 'opacity', (1 - sm(rm(p, .22, .46))).toFixed(3));
+        put(hoop, 'opacity', (1 - sm(rm(p, .22, .46))).toFixed(3));
         put(beam, 'opacity', (P * .95).toFixed(3));
         put(glow, 'opacity', P.toFixed(3));
         for (var i = 0; i < rings.length; i++) {
@@ -1156,15 +1202,65 @@
       }
 
       function lerpK(a, b, t) { return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), d: mix(a.d, b.d, t), s: mix(a.s, b.s, t) }; }
+
+      /* roll angle (degrees about the horizontal axis) as a function of scroll: two full turns on the
+         roll in, slower through the centre-court beat and the ride, and it settles on a multiple of
+         180 degrees at the end so the ball comes to rest showing frame 0 again */
+      function rollAt(y) {
+        var k = K;
+        if (y <= k.h0) return 0;
+        if (y <= k.a1) return 360 * sm(rm(y, k.h0, k.a1));
+        if (y <= k.a2) return 360 + 90 * rm(y, k.a1, k.a2);
+        if (y <= k.a3) return 450 + 270 * sm(rm(y, k.a2, k.a3));
+        if (y <= k.a4) return 720 + (y - k.a3) * .12;
+        var r4 = 720 + (k.a4 - k.a3) * .12;
+        return mix(r4, Math.ceil(r4 / 180) * 180 + 180, sm(rm(y, k.a4, k.a5)));
+      }
+      /* scrubbed frame sequence: 4 stacked frames 45 degrees apart (the pattern repeats every 180).
+         Hold the nearest frame, crossfade into the next over the last third of each step. Frames
+         are stacked in order, so the lower one stays opaque and only the upper one fades. */
+      var fo = [1, 0, 0, 0];
+      function setFrames(ang) {
+        var a = 0, b = 1, w = 0;
+        if (seqOK) {
+          var f = ang / 45, i = Math.floor(f);
+          a = ((i % 4) + 4) % 4; b = (a + 1) % 4; w = sm(rm(f - i, .66, 1));
+        }
+        var lo = Math.min(a, b), hi = Math.max(a, b);
+        for (var j = 0; j < 4; j++) fo[j] = 0;
+        fo[lo] = 1; fo[hi] = hi === b ? w : 1 - w;
+        if (!seqOK) fo[1] = 0;
+        for (j = 0; j < 4; j++) put(frames[j], 'opacity', fo[j].toFixed(3));
+      }
+
+      /* Thin margins: keep the ball off the Resources heading, the cards and the nav. Every input is
+         cached by measure(); this only does arithmetic. Returns an opacity (it fades as it squeezes away). */
+      function guard(b, y) {
+        var k = K, g = 12, hv = k.hT - y, cv = k.cT - y, cb = k.cB - y, top0 = k.navB + 8;
+        if (b.x - b.d / 2 < k.hR + g && b.y + b.d / 2 > hv - g && b.y - b.d / 2 < cb + g) b.y = hv - g - b.d / 2;
+        if (b.y + b.d / 2 > cv - g && b.y - b.d / 2 < cb + g) b.y = cv - g - b.d / 2;
+        if (b.y - b.d / 2 < top0) {
+          var bot = b.y + b.d / 2;
+          b.d = Math.max(0, Math.min(b.d, bot - top0)); b.y = bot - b.d / 2;
+        }
+        return cl((b.d - 12) / 28);
+      }
+
       function renderBall(y) {
-        var k = K, b, r, t;
+        var k = K, b, r, t, o = 1;
         var spinRide = function (yy) { return 40 + (yy - k.a3) * .09; };
+        var pk2 = { x: k.pk.x, y: k.pk.y - k.pk.d * .03, d: k.pk.d * 1.04, s: 0 };
         if (y <= k.h0) { b = k.k0; r = 0; }
         else if (y <= k.a1) { t = sm(rm(y, k.h0, k.a1)); b = lerpK(k.k0, k.pk, t); r = -42 * t; }
         else if (y <= k.a2) { t = rm(y, k.a1, k.a2); b = lerpK(k.pk, k.pk, 0); b.d = k.pk.d * (1 + .04 * sm(t)); b.y = k.pk.y - k.pk.d * .03 * sm(t); r = -42 - 30 * t; }
+        else if (k.hm) {
+          // thin margins: glide to the heading dock, ride away with the heading, reappear at the settle spot
+          t = sm(rm(y, k.a2, k.a3));
+          b = lerpK(pk2, { x: k.dock.x, y: k.dock.Y - y, d: k.dock.d, s: 0 }, t);
+          r = mix(-72, 40, t) + (y > k.a3 ? (y - k.a3) * .09 : 0);
+        }
         else if (y <= k.a3) {
           t = sm(rm(y, k.a2, k.a3));
-          var pk2 = { x: k.pk.x, y: k.pk.y - k.pk.d * .03, d: k.pk.d * 1.04, s: 0 };
           b = lerpK(pk2, k.dock, t); r = mix(-72, 40, t);
           b.y -= Math.sin(Math.PI * t) * M.vh * .12;     // a lift on the way over
         }
@@ -1175,11 +1271,23 @@
           var dk = { x: k.dock.x, y: k.dock.y + Math.sin((k.a4 - k.a3) / 210) * 6, d: k.dock.d, s: 0 };
           b = lerpK(dk, anchored, t); r = spinRide(k.a4) + 50 * t;
         }
+        if (k.hm && y > k.h0) {
+          b = { x: b.x, y: b.y, d: b.d, s: b.s };
+          o = guard(b, y);
+          if (o <= 0 && y > k.a3) {
+            // gone with the heading: wait in the margin under the form and fade in as it scrolls into view
+            var sv = k.S.Y - y, e = sm(rm(sv, k.sE + M.vh * .28, k.sE));
+            b = { x: k.S.x, y: sv, d: k.S.d * (.6 + .4 * e), s: k.S.s * e };
+            o = e; r = spinRide(k.a4) + 50 * sm(rm(y, k.a4, k.a5));
+          }
+        }
         if (y < k.a1) { var w = 1 - sm(y / (k.a1 * .8)); b = { x: b.x + pmx * 18 * w, y: b.y + pmy * 10 * w, d: b.d, s: b.s }; }
         var sc = b.d / 480;
         put(fly, 'transform', T3(b.x - b.d / 2, b.y - b.d / 2) + ' scale(' + sc.toFixed(4) + ')');
-        put(flyImg, 'transform', 'rotate(' + r.toFixed(2) + 'deg)');
+        put(flyVis, 'opacity', o.toFixed(3));
+        put(flySpin, 'transform', 'rotate(' + r.toFixed(2) + 'deg)');
         put(flyShadow, 'opacity', b.s.toFixed(3));
+        setFrames(rollAt(y));
       }
 
       function renderItems(y) {
@@ -1280,7 +1388,7 @@
       function sync() {
         var allow = !reduceMQ.matches && !(conn && conn.saveData) && !broken;
         if (allow) start(); else stop();
-        if (allow && ready) root.classList.add('scene-ready');
+        if (allow && ready) { root.classList.add('scene-ready'); loadSeq(); }
       }
 
       /* ---------- decode every plane before revealing the scene; any failure = static poster ---------- */
@@ -1292,9 +1400,23 @@
           img.addEventListener('error', function () { rej(img); }, { once: true });
         }).then(function () { return img.decode ? img.decode().catch(function () {}) : null; });
       }
+      /* roll frames 1-3: fetched only in motion mode, after the scene is up, at the size frame 0 got */
+      function loadSeq() {
+        if (seqAsked || !ready || !on) return;
+        seqAsked = true;
+        var size = /-400\.webp/.test(frames[0].currentSrc || frames[0].src) ? '400' : '720';
+        var go = function () {
+          Promise.all(frames.slice(1).map(function (img) {
+            img.src = '/media/depth/ball-' + img.getAttribute('data-frame') + '-' + size + '.webp';
+            return whenLoaded(img);
+          })).then(function () { seqOK = true; req(); }, function () {});
+        };
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 300);
+      }
       Promise.all(planes.map(whenLoaded)).then(function () {
         ready = true;
         if (on) root.classList.add('scene-ready');
+        loadSeq();
       }, function () {
         broken = true;
         planes.concat($$('.hl-ball-static')).forEach(function (img) { if (img.complete && !img.naturalWidth) img.style.display = 'none'; });
