@@ -220,8 +220,8 @@
     .rv-word { display: inline-block; transform-origin: 50% 100%; }
     .head-rule { display: block; width: 72px; height: 3px; margin-top: 14px; border-radius: 2px; background: linear-gradient(90deg, var(--orange-2), var(--orange)); transform-origin: 0 50%; }
 
-    /* The travelling ball and the page ground only exist in motion mode */
-    .ball-fly, .ground, .vh-probe { display: none; }
+    /* The travelling ball, the shot hoop and the page ground only exist in motion mode */
+    .ball-fly, .hoop-fly, .ground, .vh-probe { display: none; }
 
     /* ============================================================
        SECTIONS
@@ -476,14 +476,14 @@
        apart, the ball flies on as a fixed layer, sections assemble as they arrive.
        Only transform and opacity are written per frame (see the script).
        ============================================================ */
-    .sc-motion .hero { height: 215vh; height: 215svh; margin-bottom: -48vh; margin-bottom: -48svh; }
+    .sc-motion .hero { height: 275vh; height: 275svh; margin-bottom: -48vh; margin-bottom: -48svh; }
     .sc-motion .hero-pin {
       position: -webkit-sticky; position: sticky; top: 0;
       height: 100vh; height: 100svh; min-height: 0;
       padding-top: var(--nav-h); padding-bottom: 0;
       background: #07090d;
     }
-    .sc-motion .hl-ball-static { display: none; }
+    .sc-motion .hl-ball-static, .sc-motion .hl-hoop { display: none; }
     .sc-motion .hl-beam, .sc-motion .hl-glow, .sc-motion .hl-rings { display: block; }
     .sc-motion .hl-beam {
       left: 50%; top: 0; width: min(70vmin, 640px); height: 72%; margin-left: calc(min(70vmin, 640px) / -2);
@@ -506,8 +506,8 @@
     .hl-rings i:nth-child(2) { border-color: rgba(255,176,87,.75); }
 
     /* scene waits for its decoded planes, then fades up (CSS fallback after 3.5s) */
-    .sc-motion .hero-scene, .sc-motion .ball-fly { opacity: 0; animation: sc-fallback .6s 3.5s ease-out forwards; }
-    .sc-motion.scene-ready .hero-scene, .sc-motion.scene-ready .ball-fly { opacity: 1; animation: none; transition: opacity .7s ease-out; }
+    .sc-motion .hero-scene, .sc-motion .ball-fly, .sc-motion .hoop-fly { opacity: 0; animation: sc-fallback .6s 3.5s ease-out forwards; }
+    .sc-motion.scene-ready .hero-scene, .sc-motion.scene-ready .ball-fly, .sc-motion.scene-ready .hoop-fly { opacity: 1; animation: none; transition: opacity .7s ease-out; }
     @keyframes sc-fallback { to { opacity: 1; } }
 
     /* type intro on load: headline rises from its mask, lede and CTA follow */
@@ -519,7 +519,19 @@
     .hero-content.is-faded { pointer-events: none; }
 
     .sc-motion .hero.is-live .hl-bg, .sc-motion .hero.is-live .hl-floorwrap,
-    .sc-motion .hero.is-live .hl-hoop, .sc-motion .hero.is-live .hero-content { will-change: transform, opacity; }
+    .sc-motion .hero.is-live .hero-content { will-change: transform, opacity; }
+
+    /* The shot hoop: hoop-560 split into planes so the ball can drop THROUGH it. Backboard + rim
+       sit behind the ball (.hoop-back), the near rim, the strings and the hanging net in front
+       (.hoop-front, after the ball in the DOM). All three share one 560x462 box and one transform;
+       the hanging net (.hoop-net) stretches and ripples from its top edge (row 331 of 462). */
+    .sc-motion .hoop-fly {
+      display: block; position: fixed; left: 0; top: 0; z-index: 5;
+      width: 560px; height: 462px; transform-origin: 0 0;
+      pointer-events: none; will-change: transform;
+    }
+    .hoop-fly img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; }
+    .hoop-fly .hoop-net { transform-origin: 50% 71.65%; will-change: transform; }
 
     /* the ONE ball: a fixed decorative layer, behind every section after the hero */
     .sc-motion .ball-fly {
@@ -560,15 +572,13 @@
     /* Phones and portrait screens: art-directed separately. Text on top, ball low on
        the floor, hoop to the right; a shorter pin. */
     @media (max-width: 639px), (max-aspect-ratio: 1/1) {
-      .sc-motion .hero { height: 168vh; height: 168svh; margin-bottom: -34vh; margin-bottom: -34svh; }
+      .sc-motion .hero { height: 230vh; height: 230svh; margin-bottom: -34vh; margin-bottom: -34svh; }
       .sc-motion .hero-pin { align-items: flex-start; padding-top: calc(var(--nav-h) + 22px); }
       .sc-motion .hero-overlay {
         background: linear-gradient(180deg, rgba(7,9,13,.78) 0%, rgba(7,9,13,.6) 30%, rgba(7,9,13,0) 52%, rgba(7,9,13,0) 100%);
       }
-      /* the hoop shrinks into the top-right corner, beside (never over) the headline */
+      /* the hoop opens small in the top-right corner, beside (never over) the headline (placed by the script) */
       .hero-scene { --fx: .57; }
-      .sc-motion .hl-hoop { left: auto; right: calc(min(24vw, 128px) * -.18); top: calc(var(--nav-h) + 6px); width: min(24vw, 128px); }
-      .sc-motion .hl-glow { top: 50%; }
       .ground .g2 { background: radial-gradient(70% 40% at 80% 30%, rgba(255,138,61,.14), transparent 72%), linear-gradient(180deg, #0a0909 0%, #150e0a 100%); }
     }
 
@@ -649,7 +659,7 @@
           <div class="hl hl-beam"></div>
           <div class="hl hl-glow"></div>
           <div class="hl hl-rings"><i></i><i></i><i></i></div>
-          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" width="560" height="462" alt="" decoding="async" />
+          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" width="560" height="462" alt="" decoding="async" loading="lazy" />
           <picture>
             <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
             <img class="hl hl-ball-static" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
@@ -948,6 +958,10 @@
 
   </main>
 
+  <!-- The shot hoop (decorative, motion mode only): backboard + rim behind the ball... -->
+  <div class="hoop-fly hoop-back" aria-hidden="true">
+    <img class="hoop-board" src="/media/depth/hoop-back-560.webp" width="560" height="462" alt="" decoding="async" loading="lazy" />
+  </div>
   <!-- The one ball (decorative): a fixed layer that flies from the hero to Contact in motion mode -->
   <div class="ball-fly" aria-hidden="true">
     <span class="ball-vis">
@@ -964,6 +978,11 @@
       </span>
       <span class="ball-shade"></span>
     </span>
+  </div>
+  <!-- ...and the hanging net, the strings and the near rim in front of it -->
+  <div class="hoop-fly hoop-front" aria-hidden="true">
+    <img class="hoop-net" src="/media/depth/hoop-net-560.webp" width="560" height="462" alt="" decoding="async" loading="lazy" />
+    <img class="hoop-rim" src="/media/depth/hoop-front-560.webp" width="560" height="462" alt="" decoding="async" loading="lazy" />
   </div>
 
   <!-- ============================ FOOTER ============================ -->
@@ -1018,7 +1037,8 @@
       var $ = function (s) { return document.querySelector(s); };
       var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
       var hero = $('.hero'), pin = $('.hero-pin'), content = $('.hero-content'), cta = $('.hero-cta');
-      var bg = $('.hl-bg'), dim = $('.hl-dim'), floorW = $('.hl-floorwrap'), hoop = $('.hl-hoop');
+      var bg = $('.hl-bg'), dim = $('.hl-dim'), floorW = $('.hl-floorwrap');
+      var hoopB = $('.hoop-back'), hoopF = $('.hoop-front'), hBoard = $('.hoop-board'), hNet = $('.hoop-net'), hRim = $('.hoop-rim');
       var beam = $('.hl-beam'), glow = $('.hl-glow'), ringBox = $('.hl-rings'), rings = $$('.hl-rings i');
       var overlay = $('.hero-overlay'), fade = $('.hero-fade');
       var fly = $('.ball-fly'), flyVis = $('.ball-vis'), flySpin = $('.ball-spin'), flyShadow = $('.ball-shadow');
@@ -1026,7 +1046,7 @@
       var g1 = $('.ground .g1'), g2 = $('.ground .g2'), probe = $('.vh-probe');
       var cards = $('.cards'), resTitle = $('#resources-title'), conTitle = $('#contact-title'), formCard = $('.form-card');
       var afterGrid = $('.after-grid'), siteNav = document.getElementById('site-nav');
-      var planes = [bg, $('.hl-floor'), hoop, frames[0]];
+      var planes = [bg, $('.hl-floor'), hBoard, hNet, hRim, frames[0]];
 
       var on = false, broken = false, dirty = true, raf = 0, heroVis = true, ptr = false;
       var M = {}, items = [], K = null;
@@ -1107,14 +1127,45 @@
           });
           var minX = textR + 20 + k0.d / 2;
           if (k0.x < minX) { k0.x = minX; var over = k0.x + k0.d / 2 - (vw + k0.d * .2); if (over > 0) { k0.d -= over; k0.x -= over / 2; } }
-          pk = { x: vw * .5, y: vh * .53, d: Math.min(vh * .74, vw * .44, 660), s: 0 };
         } else {
           var d0 = Math.min(vw * .64, vh * .34, 330);
           var top0 = ctaBottom + 40;
           if (top0 + d0 > vh - 14) d0 = Math.max(120, vh - 14 - top0);
           k0 = { x: vw * .4, y: Math.max(top0 + d0 / 2, vh - 14 - d0 / 2 - vh * .04), d: d0, s: .8 };
-          pk = { x: vw * .5, y: vh * .5, d: Math.min(vw * .86, vh * .44, 380), s: 0 };
         }
+
+        /* THE SHOT (viewport px). hoop-560 geometry, as fractions of its 560x462 box: rim centre
+           (.5, .502), net seam .7165, net bottom .99; a ball that swishes is .22 of the hoop width.
+           ho = the opening hoop (same spot as the static CSS), hs = the hoop placed for the shot,
+           L = the ball in the shooter's hands, E = ball centre in the rim plane, X = ball out of the net. */
+        var navH = siteNav.offsetHeight, ho, hw, rimX, rimY, L;
+        if (!narrow) {
+          ho = { x: ox + sw * .755, y: Math.max(oy + sh * .06, navH + 8), w: sw * .22 };
+          hw = Math.min(vw * .36, vh * .6, 560);
+          rimX = Math.min(vw * .66, vw - hw / 2 - 24); rimY = vh * .4;
+          var dL = Math.min(vh * .4, vw * .28, 380);
+          L = { x: Math.max(vw * .3, dL / 2 + 24), y: vh * .76, d: dL, s: .75 };
+        } else {
+          var hc = Math.min(vw * .24, 128);
+          ho = { x: vw - hc * .82, y: navH + 6, w: hc };
+          hw = Math.min(vw * .74, vh * .4, 420);
+          rimX = vw - 10 - hw / 2; rimY = vh * .37;
+          var dLn = Math.min(vw * .46, vh * .24, 220);
+          L = { x: Math.max(vw * .26, dLn / 2 + 10), y: vh * .79, d: dLn, s: .7 };
+        }
+        var hh = hw * 462 / 560;
+        rimY = Math.max(rimY, navH + 10 + hh * .502);
+        var hs = { x: rimX - hw / 2, y: rimY - hh * .502, w: hw };
+        var dR = hw * .22, E = { x: rimX, y: rimY - dR * .04 };
+        // the jump-shot parabola: x runs at constant speed, y(t) = L.y - B t + A t^2 (gravity),
+        // through E with its apex at yA (high enough to drop in steeply, never under the nav)
+        var dA = 1 / mix(1 / L.d, 1 / dR, .62);
+        var yA = Math.min(Math.max(navH + 22 + dA / 2, rimY - vh * (narrow ? .21 : .27)), E.y - dR * .6);
+        var hA = L.y - yA, gE = L.y - E.y;
+        var Bq = 2 * hA + 2 * Math.sqrt(Math.max(hA * (hA - gE), 0));
+        var X = { x: rimX, y: hs.y + hh * .99 + dR * .5 };
+        var shot = { ho: ho, hs: hs, L: L, E: E, X: X, dR: dR, B: Bq, A: Bq - gE, hh: hh };
+        pk = { x: X.x, y: X.y, d: dR, s: 0 };   // where the ball leaves the net and the exit begins
         // dock. Wide margins: it rides in the right margin while the grid scrolls.
         // Thin margins (phones, tablets): there is no free margin, so it docks beside the Resources
         // heading (page-anchored, right of the heading text, above the first card) and scrolls away with it.
@@ -1136,13 +1187,18 @@
           var dn = Math.max(40, Math.min(pad - 8, 64));
           S = { x: vw - gut - dn / 2 - 4, Y: fTop + fH + pad - dn / 2 - 1, d: dn, s: .6 };
         }
-        var a2 = .74 * T;
+        /* hero beats (scroll px): h0 the ball starts rolling, g1 it is in the shooter's hands, s0 release,
+           s1 in the rim plane, a2 out of the net (the exit to the dock starts), then as before */
+        var a2 = .76 * T;
         var a3 = Math.max(a2 + vh * .2, headTop - vh * (hm ? .42 : .24));
+        if (!hm) a3 = Math.min(a3, a2 + vh * .45);   // wide margins: in the margin before the first card comes up
         var a5 = Math.min(maxY, S.Y - vh * .52);
         var a4 = Math.max(a3 + 1, Math.min(conTop - vh * .95, a5 - vh * .35));
         if (a5 <= a4) a5 = a4 + 1;
-        K = { k0: k0, pk: pk, dock: dock, S: S, h0: (narrow ? .1 : .05) * T, a1: .5 * T, a2: a2, a3: a3, a4: a4, a5: a5,
+        K = { k0: k0, pk: pk, dock: dock, S: S, sh: shot, h0: (narrow ? .08 : .04) * T, g1: .3 * T, s0: .36 * T, s1: .64 * T,
+              a2: a2, a3: a3, a4: a4, a5: a5, rip: .16 * T,
               hm: hm, hT: headTop, hR: headR, cT: cardsTop, cB: cardsBot, navB: navB,
+              floor: vh * (narrow ? .84 : .82),
               sE: Math.max(vh * .74, S.Y - maxY) };   // the settle fade-in completes by the end of the page
 
         /* reveal windows: s = element top in the viewport. Full by s1, never past what the page can scroll to */
@@ -1155,38 +1211,73 @@
         });
 
         M.heroEnd = T + vh;
-        // rings sit on the floor under the ball's peak (layout writes: after every read above)
-        ringBox.style.top = (pk.y + pk.d * .44).toFixed(0) + 'px';
-        ringBox.style.setProperty('--ring', (pk.d * 1.25).toFixed(0) + 'px');
+        // layout writes, after every read above: the take-off rings sit on the floor under the shooter's
+        // ball, the warm glow behind it, and the beam lights the rim
+        ringBox.style.left = L.x.toFixed(0) + 'px';
+        ringBox.style.top = (L.y + L.d * .44).toFixed(0) + 'px';
+        ringBox.style.setProperty('--ring', (L.d * 1.5).toFixed(0) + 'px');
+        glow.style.left = L.x.toFixed(0) + 'px'; glow.style.top = L.y.toFixed(0) + 'px';
+        beam.style.left = rimX.toFixed(0) + 'px';
+        beam.style.height = (rimY + hh * .6).toFixed(0) + 'px';
       }
 
       /* ---------- per-frame render (writes only) ---------- */
-      function renderHero(p) {
-        var vw = M.vw, vh = M.vh, nar = M.narrow;
-        var A = sm(rm(p, .04, .52));         // planes separate
-        var C = sm(rm(p, .72, 1));           // exit: darken and hand over
-        var P = sm(rm(p, .34, .56)) * (1 - sm(rm(p, .8, .98)));  // second beat
-        var w = 1 - sm(p / .4), px = pmx * w, py = pmy * w;      // pointer, hero opening only
+      /* the net: a pure function of scroll. While the ball is in it, it fills out and is dragged down
+         by the ball (its bottom ring rides the ball's widest point); when the ball drops free it
+         recoils and ripples, a damped wave in scroll distance, not in time. sy/sx/skew about its top. */
+      function netAt(y) {
+        var k = K, s = k.sh, sy = 1, sx = 1, sk = 0;
+        if (y > k.s1 && y <= k.a2) {
+          var u = rm(y, k.s1, k.a2);
+          var cy = mix(s.E.y, s.X.y, u) - s.dR * .12;                      // the ball's widest row
+          var bot = s.hs.y + s.hh * .99, seam = s.hs.y + s.hh * .7165;
+          sy = Math.max(1 + .06 * sm(rm(u, 0, .55)), Math.min(1.36, (cy - seam) / (bot - seam)));
+          sx = 1 + .035 * Math.sin(Math.PI * u);
+        } else if (y > k.a2) {
+          var v = rm(y, k.a2, k.a2 + k.rip);
+          if (v < 1) {
+            var e = 1 - sm(rm(v, .55, 1));
+            sy = 1 + .36 * Math.exp(-2.6 * v) * Math.cos(Math.PI * 3.2 * v) * e;
+            sk = 7 * Math.exp(-2.2 * v) * Math.sin(Math.PI * 2.6 * v) * e;
+            sx = 1 - .1 * (sy - 1);
+          }
+        }
+        return 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ') skewX(' + sk.toFixed(2) + 'deg)';
+      }
+
+      function renderHero(p, y) {
+        var vw = M.vw, vh = M.vh, nar = M.narrow, s = K.sh;
+        var A = sm(rm(p, .04, .4));          // planes separate
+        var C = sm(rm(p, .82, 1));           // exit: darken and hand over
+        var G = sm(rm(p, .18, .34)) * (1 - sm(rm(p, .4, .58)));  // the shooter's beat: warm glow, take-off rings
+        var P = sm(rm(p, .3, .52)) * (1 - sm(rm(p, .8, .96)));   // the rim in the spotlight
+        var w = 1 - sm(p / .3), px = pmx * w, py = pmy * w;      // pointer, hero opening only
 
         put(bg, 'transform', T3(-px * 14, -py * 8 - A * vh * .03) + ' scale(' + (1 + .13 * A + .07 * C).toFixed(4) + ')');
-        put(dim, 'opacity', (.05 + .5 * A + .3 * C).toFixed(3));
+        put(dim, 'opacity', (.05 + .45 * A + .3 * C).toFixed(3));
         put(floorW, 'transform', 'perspective(' + (vh * 1.1).toFixed(0) + 'px) ' + T3(-px * 22, A * vh * .05) +
           ' rotateX(' + (A * 26 + C * 8).toFixed(2) + 'deg) scale(' + (1 + .16 * A).toFixed(4) + ')');
-        put(hoop, 'transform', T3(px * 26 + A * vw * (nar ? .32 : .2), py * 12 - A * vh * .62) +
-          ' rotate(' + (A * 14).toFixed(2) + 'deg) scale(' + (1 + .4 * A).toFixed(4) + ')');
-        put(hoop, 'opacity', (1 - sm(rm(p, .22, .46))).toFixed(3));
-        put(beam, 'opacity', (P * .95).toFixed(3));
-        put(glow, 'opacity', P.toFixed(3));
+        // the hoop: from its opening spot to the shot spot (one transform for its front and back planes)
+        var H = sm(rm(p, .05, .32));
+        var hx = mix(s.ho.x, s.hs.x, H) + px * 26, hy = mix(s.ho.y, s.hs.y, H) + py * 12, hwid = mix(s.ho.w, s.hs.w, H);
+        var htr = T3(hx, hy) + ' scale(' + (hwid / 560).toFixed(4) + ')';
+        put(hoopB, 'transform', htr); put(hoopF, 'transform', htr);
+        var ho = (1 - sm(rm(p, .86, 1))).toFixed(3);
+        put(hBoard, 'opacity', ho); put(hNet, 'opacity', ho); put(hRim, 'opacity', ho);
+        put(hNet, 'transform', netAt(y));
+        put(beam, 'opacity', (P * .8).toFixed(3));
+        put(glow, 'opacity', (G * .9).toFixed(3));
         for (var i = 0; i < rings.length; i++) {
-          var t = cl(rm(p, .36 + i * .1, .8 + i * .1));
-          put(rings[i], 'transform', 'rotateX(74deg) scale(' + (.25 + 1.5 * t).toFixed(4) + ')');
-          put(rings[i], 'opacity', (Math.sin(Math.PI * t) * .9 * (1 - C)).toFixed(3));
+          var t = cl(rm(p, .33 + i * .045, .55 + i * .045));
+          put(rings[i], 'transform', 'rotateX(74deg) scale(' + (.3 + 1.2 * t).toFixed(4) + ')');
+          put(rings[i], 'opacity', (Math.sin(Math.PI * t) * .85 * (1 - C)).toFixed(3));
         }
         var co;
         if (!nar) {
-          // the headline sinks back and down behind the ball as it rises
-          put(content, 'transform', T3(px * 6, A * vh * .08) + ' scale(' + (1 - .2 * A).toFixed(4) + ')');
-          co = 1 - sm(rm(p, .12, .44));
+          // the headline sinks back and down as the ball comes over to the shooter
+          var A1 = sm(rm(p, .04, .3));
+          put(content, 'transform', T3(px * 6, A1 * vh * .08) + ' scale(' + (1 - .2 * A1).toFixed(4) + ')');
+          co = 1 - sm(rm(p, .08, .28));
         } else {
           // phones: type lifts away above the ball before the ball reaches it
           var A2 = sm(rm(p, .02, .26));
@@ -1209,11 +1300,13 @@
       function rollAt(y) {
         var k = K;
         if (y <= k.h0) return 0;
-        if (y <= k.a1) return 360 * sm(rm(y, k.h0, k.a1));
-        if (y <= k.a2) return 360 + 90 * rm(y, k.a1, k.a2);
-        if (y <= k.a3) return 450 + 270 * sm(rm(y, k.a2, k.a3));
-        if (y <= k.a4) return 720 + (y - k.a3) * .12;
-        var r4 = 720 + (k.a4 - k.a3) * .12;
+        if (y <= k.g1) return 360 * sm(rm(y, k.h0, k.g1));
+        if (y <= k.s0) return 360 + 20 * rm(y, k.g1, k.s0);
+        if (y <= k.s1) return 380 + 520 * rm(y, k.s0, k.s1);     // backspin all the way up the arc
+        if (y <= k.a2) return 900 + 45 * rm(y, k.s1, k.a2);
+        if (y <= k.a3) return 945 + 135 * sm(rm(y, k.a2, k.a3));
+        if (y <= k.a4) return 1080 + (y - k.a3) * .12;
+        var r4 = 1080 + (k.a4 - k.a3) * .12;
         return mix(r4, Math.ceil(r4 / 180) * 180 + 180, sm(rm(y, k.a4, k.a5)));
       }
       /* scrubbed frame sequence: 4 stacked frames 45 degrees apart (the pattern repeats every 180).
@@ -1246,23 +1339,50 @@
         return cl((b.d - 12) / 28);
       }
 
+      /* the jump shot, t = 0 (release) .. 1 (centre in the rim plane): constant horizontal speed,
+         a gravity parabola in y, and the ball shrinks with distance (1/d linear in t, a perspective
+         recession toward the hoop). Pure function of t. */
+      function shotAt(t) {
+        var s = K.sh;
+        return { x: mix(s.L.x, s.E.x, t), y: s.L.y - s.B * t + s.A * t * t,
+                 d: 1 / mix(1 / s.L.d, 1 / s.dR, t), s: s.L.s * (1 - sm(t / .12)) };
+      }
+      var R_REL = -50, R_RIM = -340, R_OUT = -372;   // in-plane spin: backspin (counter-clockwise) on the way up
+
       function renderBall(y) {
-        var k = K, b, r, t, o = 1;
+        var k = K, b, r, t, o = 1, s = k.sh;
         var spinRide = function (yy) { return 40 + (yy - k.a3) * .09; };
-        var pk2 = { x: k.pk.x, y: k.pk.y - k.pk.d * .03, d: k.pk.d * 1.04, s: 0 };
         if (y <= k.h0) { b = k.k0; r = 0; }
-        else if (y <= k.a1) { t = sm(rm(y, k.h0, k.a1)); b = lerpK(k.k0, k.pk, t); r = -42 * t; }
-        else if (y <= k.a2) { t = rm(y, k.a1, k.a2); b = lerpK(k.pk, k.pk, 0); b.d = k.pk.d * (1 + .04 * sm(t)); b.y = k.pk.y - k.pk.d * .03 * sm(t); r = -42 - 30 * t; }
+        else if (y <= k.g1) { t = sm(rm(y, k.h0, k.g1)); b = lerpK(k.k0, s.L, t); r = -42 * t; }   // rolls over into the shooter's hands
+        else if (y <= k.s0) {
+          // the gather: the ball dips with the knees, then goes up
+          t = rm(y, k.g1, k.s0); var dip = Math.sin(Math.PI * t);
+          b = { x: s.L.x - dip * s.L.d * .03, y: s.L.y + dip * s.L.d * .07, d: s.L.d * (1 + .02 * dip), s: s.L.s };
+          r = mix(-42, R_REL, t);
+        }
+        else if (y <= k.s1) { t = rm(y, k.s0, k.s1); b = shotAt(t); r = mix(R_REL, R_RIM, t); }
+        else if (y <= k.a2) {
+          // swish: straight down through the rim and the net (the net takes the sideways speed out)
+          t = rm(y, k.s1, k.a2);
+          b = { x: s.E.x + s.dR * .1 * Math.sin(Math.PI * t), y: mix(s.E.y, s.X.y, t), d: s.dR, s: 0 };
+          r = mix(R_RIM, R_OUT, t);
+        }
         else if (k.hm) {
           // thin margins: glide to the heading dock, ride away with the heading, reappear at the settle spot
           t = sm(rm(y, k.a2, k.a3));
-          b = lerpK(pk2, { x: k.dock.x, y: k.dock.Y - y, d: k.dock.d, s: 0 }, t);
-          r = mix(-72, 40, t) + (y > k.a3 ? (y - k.a3) * .09 : 0);
+          b = lerpK(k.pk, { x: k.dock.x, y: k.dock.Y - y, d: k.dock.d, s: 0 }, t);
+          r = mix(R_OUT, 40, t) + (y > k.a3 ? (y - k.a3) * .09 : 0);
         }
         else if (y <= k.a3) {
-          t = sm(rm(y, k.a2, k.a3));
-          b = lerpK(pk2, k.dock, t); r = mix(-72, 40, t);
-          b.y -= Math.sin(Math.PI * t) * M.vh * .12;     // a lift on the way over
+          // out of the net: drops to the floor, bounces once and carries on to the dock
+          t = rm(y, k.a2, k.a3);
+          // the bounce stays clear of the first card, which is coming up the screen by then
+          var tb = .3, db = mix(k.pk.d, k.dock.d, sm(tb)), yb = mix(k.a2, k.a3, tb), yy;
+          var fy = Math.max(k.pk.y + k.pk.d * .5, Math.min(k.floor, k.cT - yb - db / 2 - 24));
+          if (t < tb) yy = mix(k.pk.y, fy, (t / tb) * (t / tb));
+          else { var u = (t - tb) / (1 - tb); yy = mix(fy, k.dock.y, 1 - (1 - u) * (1 - u)); }
+          b = { x: mix(k.pk.x, k.dock.x, t), y: yy, d: mix(k.pk.d, k.dock.d, sm(t)), s: .55 * (1 - cl(Math.abs(t - tb) / .14)) };
+          r = mix(R_OUT, 40, sm(t));
         }
         else if (y <= k.a4) { b = { x: k.dock.x, y: k.dock.y + Math.sin((y - k.a3) / 210) * 6, d: k.dock.d, s: 0 }; r = spinRide(y); }
         else {
@@ -1281,7 +1401,7 @@
             o = e; r = spinRide(k.a4) + 50 * sm(rm(y, k.a4, k.a5));
           }
         }
-        if (y < k.a1) { var w = 1 - sm(y / (k.a1 * .8)); b = { x: b.x + pmx * 18 * w, y: b.y + pmy * 10 * w, d: b.d, s: b.s }; }
+        if (y < k.g1) { var w = 1 - sm(y / (k.g1 * .8)); b = { x: b.x + pmx * 18 * w, y: b.y + pmy * 10 * w, d: b.d, s: b.s }; }
         var sc = b.d / 480;
         put(fly, 'transform', T3(b.x - b.d / 2, b.y - b.d / 2) + ' scale(' + sc.toFixed(4) + ')');
         put(flyVis, 'opacity', o.toFixed(3));
@@ -1329,8 +1449,8 @@
           pmx += (tmx - pmx) * .08; pmy += (tmy - pmy) * .08;
           if (Math.abs(tmx - pmx) > .002 || Math.abs(tmy - pmy) > .002) again = true;
         }
-        if (heroVis || y < M.heroEnd) renderHero(cl(y / M.T));
-        else if (pin._sc_opacity !== '0.000') renderHero(1);
+        if (heroVis || y < M.heroEnd) renderHero(cl(y / M.T), y);
+        else if (pin._sc_opacity !== '0.000') renderHero(1, M.T * 2);
         renderBall(y);
         renderGround(y);
         renderItems(y);
