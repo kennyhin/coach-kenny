@@ -81,6 +81,29 @@
   .preview { margin-top: 12px; border-radius: 12px; overflow: hidden; background: #0B0B0B; border: 1px solid rgba(255,255,255,0.08); }
   .preview img { width: 100%; display: block; }
 
+  /* Multiple files */
+  .file-actions { display: flex; gap: 10px; margin-top: 10px; }
+  .file-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 10px 14px; font-size: 14px; border-radius: 10px; text-align: center;
+  }
+  .file-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .file-list:empty { display: none; }
+  .file-summary { font-size: 12px; font-weight: 700; color: #8CC63F; text-transform: uppercase; letter-spacing: 0.08em; }
+  .file-row {
+    display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px;
+    background: #0B0B0B; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+  }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-meta { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+  .file-remove {
+    flex: none; min-width: 44px; min-height: 44px; padding: 0 12px;
+    background: transparent; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .file-remove:active { border-color: #8CC63F; color: #8CC63F; }
+
   .ocr-status {
     margin-top: 12px; padding: 12px 14px; border-radius: 10px;
     background: rgba(140,198,63,0.08); border: 1px solid rgba(140,198,63,0.2);
@@ -158,11 +181,22 @@
       <div class="panel-title">Receipt Photo</div>
       <div class="field">
         <label class="snap-area" id="snap-label">
-          <input type="file" accept="image/*" capture="environment" onchange="app && app.onPhoto(this)" />
-          <span class="snap-icon">&#x1F4F7;</span>
-          <div class="snap-title">Tap to scan a receipt or invoice</div>
-          <div class="snap-sub">We'll read it and auto-fill the form below</div>
+          <input type="file" id="file-input" accept="image/*,application/pdf" multiple onchange="app && app.onFiles(this)" />
+          <span class="snap-icon">&#x1F4C4;</span>
+          <div class="snap-title">Tap to add receipts, invoices or orders</div>
+          <div class="snap-sub">Pick one or more photos or PDFs &mdash; we'll read them and auto-fill the form</div>
         </label>
+        <div class="file-actions">
+          <label class="btn btn-secondary file-btn">
+            &#x1F4F7; Take photo
+            <input type="file" accept="image/*" capture="environment" style="display:none" onchange="app && app.onFiles(this)" />
+          </label>
+          <label class="btn btn-secondary file-btn" id="add-file-btn" style="display:none">
+            + Add another file
+            <input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="app && app.onFiles(this)" />
+          </label>
+        </div>
+        <div id="file-list" class="file-list" aria-live="polite"></div>
       </div>
       <div id="preview-wrap" style="display:none" class="preview">
         <img id="receipt-img" alt="receipt" />
@@ -211,6 +245,7 @@
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="assets/busy-button.js"></script>
+<script src="assets/form-pages.js"></script>
 <script>
 (function () {
   'use strict';
@@ -222,7 +257,15 @@
       String(d.getDate()).padStart(2, '0');
   })();
 
-  var STATE = { type: null, step: 0, values: {}, ocrRunning: false };
+  var STATE = {
+    type: null, step: 0, values: {}, ocrRunning: false,
+    files: [],          // every uploaded receipt / invoice / order file, in order
+    ocrCache: {},       // fileKey -> parsed OCR result (so re-runs skip files already read)
+    ocrGen: 0,          // bumped to cancel an OCR pass (skip / reset)
+    ocrPending: false, ocrBusy: false,
+    previewUrl: ''
+  };
+  var FP = window.CKFormPages;
   function $(id) { return document.getElementById(id); }
 
   // ── Step definitions ───────────────────────────────────────────────────────
@@ -307,11 +350,8 @@
 
   function start(type) {
     STATE.type = type; STATE.step = 0; STATE.values = {}; STATE.ocrRunning = false;
-    $('preview-wrap').style.display = 'none';
-    $('receipt-img').src = '';
+    resetFiles();
     setOcrStatus(null);
-    var snap = $('snap-label');
-    if (snap) { snap.querySelector('.snap-title').textContent = 'Tap to scan a receipt or invoice'; snap.querySelector('.snap-sub').textContent = "We'll read it and auto-fill the form below"; }
     $('badge').textContent = type === 'purchase' ? 'Purchase Request' : 'Reimbursement';
     if (type === 'reimbursement') {
       // Reimbursement skips the photo step — straight to the form.
@@ -322,14 +362,93 @@
     }
   }
 
-  function onPhoto(input) {
-    if (!input.files || !input.files[0]) return;
-    var file = input.files[0];
-    $('preview-wrap').style.display = 'block';
-    $('receipt-img').src = URL.createObjectURL(file);
+  // ── Uploaded files (any number of photos / PDFs) ───────────────────────────
+  function onFiles(input) {
+    var picked = input && input.files;
+    if (!picked || !picked.length) return;
+    STATE.files = FP.addFiles(STATE.files, picked);
+    input.value = '';   // allow picking the same file again after removing it
+    renderFiles();
+    scheduleOcr();
+  }
+  // Back-compat for anything still calling app.onPhoto(input).
+  function onPhoto(input) { onFiles(input); }
+
+  function removeFile(index) {
+    var gone = STATE.files[index];
+    STATE.files = FP.removeFileAt(STATE.files, index);
+    if (gone) delete STATE.ocrCache[FP.fileKey(gone)];
+    renderFiles();
+    scheduleOcr();
+  }
+
+  function resetFiles() {
+    STATE.files = [];
+    STATE.ocrCache = {};
+    STATE.ocrGen += 1;
+    STATE.ocrPending = false;
+    STATE.ocrRunning = false;
+    renderFiles();
+  }
+
+  function renderFiles() {
+    var files = STATE.files;
+    var list = $('file-list');
     var snap = $('snap-label');
-    if (snap) { snap.querySelector('.snap-title').textContent = 'Photo added ✓'; snap.querySelector('.snap-sub').textContent = 'Tap to retake'; }
-    runOCR(file);
+    var addBtn = $('add-file-btn');
+    if (snap) {
+      snap.querySelector('.snap-title').textContent = files.length
+        ? FP.plural(files.length, 'file') + ' added ✓'
+        : 'Tap to add receipts, invoices or orders';
+      snap.querySelector('.snap-sub').textContent = files.length
+        ? 'Tap to add more photos or PDFs'
+        : "Pick one or more photos or PDFs — we'll read them and auto-fill the form";
+    }
+    if (addBtn) addBtn.style.display = files.length ? 'flex' : 'none';
+    if (list) {
+      list.innerHTML = '';
+      if (files.length) {
+        var sum = document.createElement('div');
+        sum.className = 'file-summary';
+        sum.textContent = FP.summarizeFiles(files) + ' — all go into the PDF';
+        list.appendChild(sum);
+      }
+      files.forEach(function (f, i) {
+        var row = document.createElement('div');
+        row.className = 'file-row';
+        var info = document.createElement('div');
+        info.className = 'file-info';
+        var name = document.createElement('div');
+        name.className = 'file-name';
+        name.textContent = f.name || ('File ' + (i + 1));
+        var meta = document.createElement('div');
+        meta.className = 'file-meta';
+        meta.textContent = (FP.isPdfFile(f) ? 'PDF' : 'Photo') + ' · ' + FP.formatFileSize(f.size);
+        info.appendChild(name);
+        info.appendChild(meta);
+        var rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'file-remove';
+        rm.textContent = 'Remove';
+        rm.setAttribute('aria-label', 'Remove ' + (f.name || 'file ' + (i + 1)));
+        rm.onclick = function () { removeFile(i); };
+        row.appendChild(info);
+        row.appendChild(rm);
+        list.appendChild(row);
+      });
+    }
+    // Preview the first image (PDFs have no thumbnail).
+    if (STATE.previewUrl) { URL.revokeObjectURL(STATE.previewUrl); STATE.previewUrl = ''; }
+    var first = FP.firstImageIndex(files);
+    var img = $('receipt-img');
+    if (first >= 0) {
+      STATE.previewUrl = URL.createObjectURL(files[first]);
+      img.src = STATE.previewUrl;
+      $('preview-wrap').style.display = 'block';
+    } else {
+      img.removeAttribute('src');
+      $('preview-wrap').style.display = 'none';
+    }
   }
 
   function next()     { show('screen-form'); buildStep(); }
@@ -367,6 +486,8 @@
 
   function skipOcrWait() {
     STATE.ocrRunning = false;
+    STATE.ocrGen += 1;   // stop applying results from the pass in progress
+    STATE.ocrPending = false;
     setOcrStatus('error', "Skipped — fill in the details on the next screens.");
   }
 
@@ -389,23 +510,68 @@
     });
   }
 
-  async function runOCR(file) {
-    if (typeof Tesseract === 'undefined') {
-      setOcrStatus('error', "OCR library didn't load — check your connection. You can still fill in manually.");
+  // OCR every image file, one at a time, then merge what was found. Adding or
+  // removing a file while a pass is running restarts the pass; files already
+  // read come from the cache.
+  function scheduleOcr() {
+    STATE.ocrPending = true;
+    if (!STATE.ocrBusy) ocrLoop();
+  }
+
+  async function ocrLoop() {
+    STATE.ocrBusy = true;
+    try {
+      while (STATE.ocrPending) {
+        STATE.ocrPending = false;
+        await ocrPass(STATE.ocrGen);
+      }
+    } finally {
+      STATE.ocrBusy = false;
+    }
+  }
+
+  async function ocrPass(gen) {
+    var files = STATE.files.slice();
+    if (!files.length) { clearOcrValues(); setOcrStatus(null); return; }
+    var imageCount = files.filter(FP.isImageFile).length;
+    var pdfCount = files.length - imageCount;
+    if (imageCount && typeof Tesseract === 'undefined') {
+      setOcrStatus('error', "OCR library didn't load — check your connection. You can still fill in manually. Your files will still be attached to the PDF.");
       return;
     }
     STATE.ocrRunning = true;
-    setOcrStatus('running', 'Reading receipt…');
     var skipTimer = setTimeout(function () {
       var skip = $('ocr-skip-btn');
       if (skip && STATE.ocrRunning) skip.style.display = 'block';
     }, 6000);
-
+    var results = [];
+    var failed = 0;
     try {
-      var canvas = await downscaleImage(file, 1600);
-      var result = await Tesseract.recognize(canvas, 'eng');
-      var text = (result && result.data && result.data.text) || '';
-      var parsed = parseReceiptText(text);
+      for (var i = 0; i < files.length; i++) {
+        if (gen !== STATE.ocrGen || STATE.ocrPending) return;   // superseded
+        var f = files[i];
+        if (!FP.isImageFile(f)) continue;
+        var key = FP.fileKey(f);
+        if (!STATE.ocrCache[key]) {
+          setOcrStatus('running', files.length > 1
+            ? 'Reading file ' + (i + 1) + ' of ' + files.length + '…'
+            : 'Reading receipt…');
+          try {
+            var canvas = await downscaleImage(f, 1600);
+            var result = await Tesseract.recognize(canvas, 'eng');
+            STATE.ocrCache[key] = parseReceiptText((result && result.data && result.data.text) || '');
+          } catch (e) {
+            STATE.ocrCache[key] = { failed: true, error: e.message };
+          }
+          if (gen !== STATE.ocrGen) return;
+        }
+        if (STATE.ocrCache[key].failed) failed++;
+        else results.push(STATE.ocrCache[key]);
+      }
+      if (gen !== STATE.ocrGen || STATE.ocrPending) return;
+
+      var parsed = FP.mergeExtractions(results);
+      clearOcrValues();
       applyOcrResults(parsed);
 
       var bits = [];
@@ -413,22 +579,36 @@
       if (parsed.date) bits.push('date');
       if (parsed.items.length) bits.push(parsed.items.length + ' item' + (parsed.items.length > 1 ? 's' : ''));
       if (parsed.tax) bits.push('tax');
+      var notes = [];
+      if (pdfCount) notes.push(FP.plural(pdfCount, 'PDF') + ' can’t be read automatically — type in ' + (pdfCount > 1 ? 'their' : 'its') + ' items; ' + (pdfCount > 1 ? 'they' : 'it') + ' will still be attached to the PDF.');
+      if (failed) notes.push(FP.plural(failed, 'photo') + ' couldn’t be read but will still be attached.');
+      var from = imageCount > 1 ? ' from ' + FP.plural(imageCount - failed, 'photo') : '';
 
       if (bits.length) {
-        setOcrStatus('done', '✓ Detected ' + bits.join(', ') + ' — review on the next screens.');
+        setOcrStatus('done', '✓ Detected ' + bits.join(', ') + from + ' — review on the next screens.' + (notes.length ? ' ' + notes.join(' ') : ''));
+      } else if (!imageCount) {
+        setOcrStatus('done', notes.join(' ') || 'Files added — fill in the details on the next screens.');
       } else {
-        setOcrStatus('error', "Couldn't make out the details clearly — please fill in manually on the next screens.");
+        setOcrStatus('error', "Couldn't make out the details clearly — please fill in manually on the next screens." + (notes.length ? ' ' + notes.join(' ') : ''));
       }
-    } catch (e) {
-      setOcrStatus('error', 'OCR failed (' + e.message + ') — you can still fill in manually.');
     } finally {
-      STATE.ocrRunning = false;
       clearTimeout(skipTimer);
-      var skip = $('ocr-skip-btn');
-      if (skip) skip.style.display = 'none';
-      var nextBtn = $('receipt-next-btn');
-      if (nextBtn) ckBusyButton.set(nextBtn, false);
+      if (gen === STATE.ocrGen) {
+        STATE.ocrRunning = false;
+        var skip = $('ocr-skip-btn');
+        if (skip) skip.style.display = 'none';
+        var nextBtn = $('receipt-next-btn');
+        if (nextBtn) ckBusyButton.set(nextBtn, false);
+      }
     }
+  }
+
+  // Forget values that came from an earlier OCR pass (e.g. a removed file),
+  // so a re-scan replaces them instead of mixing old and new.
+  function clearOcrValues() {
+    ['pr-vendor', 'pr-date', 'rr-date', 'rr-tax', 'items'].forEach(function (k) {
+      if (STATE.values['_ocr_' + k]) { delete STATE.values[k]; delete STATE.values['_ocr_' + k]; }
+    });
   }
 
   function normalizeDate(str) {
@@ -559,32 +739,37 @@
     return row;
   }
 
+  function rowValues(row) {
+    var item = {};
+    Array.prototype.forEach.call(row.querySelectorAll('input[data-key]'), function (el) {
+      item[el.getAttribute('data-key')] = el.value;
+    });
+    return item;
+  }
+
+  // Same cents math as the PDF (CKFormPages), so screen and paper always agree.
   function recalcRow(row) {
-    var p = parseFloat((row.querySelector('[data-key="price"]') || {}).value);
-    var q = parseFloat((row.querySelector('[data-key="qty"]')   || {}).value);
     var t = row.querySelector('[data-key="total"]');
-    if (t) t.value = isFinite(p) && isFinite(q) ? (p * q).toFixed(2) : '';
+    if (!t) return;
+    var item = rowValues(row);
+    var cents = FP.parseMoney(item.price) == null ? null : FP.lineTotalCents({ price: item.price, qty: item.qty }, 'purchase');
+    t.value = cents == null ? '' : FP.formatCents(cents);
   }
 
   function recalcTotals(container, formType) {
-    var sum = 0;
-    Array.prototype.forEach.call(container.querySelectorAll('.item-row'), function (row) {
-      var key = formType === 'purchase' ? 'total' : 'amount';
-      var v   = parseFloat((row.querySelector('[data-key="' + key + '"]') || {}).value);
-      if (isFinite(v)) sum += v;
-    });
+    var items = Array.prototype.map.call(container.querySelectorAll('.item-row'), rowValues);
     var subEl = container.querySelector('.subtotal-val');
-    if (subEl) subEl.textContent = sum.toFixed(2);
+    var totEl = container.querySelector('.total-val');
     if (formType === 'purchase') {
-      var ship = parseFloat((container.querySelector('[data-field="pr-shipping-amt"]') || {}).value) || 0;
-      if (!isFinite(ship)) ship = 0;
-      var totEl = container.querySelector('.total-val');
-      if (totEl) totEl.textContent = (sum + ship).toFixed(2);
+      var ship = (container.querySelector('[data-field="pr-shipping-amt"]') || {}).value;
+      var plan = FP.planPrfPages(items, ship);
+      if (subEl) subEl.textContent = FP.formatCents(plan.subtotalCents);
+      if (totEl) totEl.textContent = FP.formatCents(plan.grandTotalCents);
     } else {
-      var tax  = parseFloat((container.querySelector('[data-field="rr-tax"]') || {}).value) || 0;
-      if (!isFinite(tax)) tax = 0;
-      var rEl  = container.querySelector('.total-val');
-      if (rEl) rEl.textContent = Math.max(0, sum - tax).toFixed(2);
+      var tax = (container.querySelector('[data-field="rr-tax"]') || {}).value;
+      var rplan = FP.planRrPages(items, tax);
+      if (subEl) subEl.textContent = FP.formatCents(rplan.subtotalCents);
+      if (totEl) totEl.textContent = FP.formatCents(rplan.reimbursableCents);
     }
   }
 
@@ -806,8 +991,7 @@
 
   function resetAll() {
     STATE.type = null; STATE.step = 0; STATE.values = {}; STATE.ocrRunning = false;
-    $('preview-wrap').style.display = 'none';
-    $('receipt-img').src = '';
+    resetFiles();
     setOcrStatus(null);
     show('screen-choose');
     $('badge').style.display = 'none';
@@ -827,113 +1011,223 @@
   // (templates/purchase_request_blank.pdf and templates/reimbursement_blank.pdf).
   var AD_EMAIL = 'kenny.hin@slamnv.org';
 
+  // Item rows on the official grids: 12 per PRF sheet, 10 per reimbursement
+  // sheet. Longer orders continue on extra copies of the same template page.
+  var PR_Y = [496, 478, 459, 441, 423, 404, 386, 368, 349, 331, 313, 295];
+  var RR_Y = [583, 565, 546, 528, 510, 491, 473, 455, 437, 419];
+
+  async function fetchTemplate(url) {
+    try {
+      var resp = await fetch(url);
+      if (!resp.ok) throw new Error('template fetch failed');
+      return await resp.arrayBuffer();
+    } catch (e) {
+      return null;   // fall back to blank pages
+    }
+  }
+
   async function buildPdfDoc() {
     if (typeof PDFLib === 'undefined') throw new Error('PDF library not loaded. Check your connection and reload.');
-    var PDFDocument   = PDFLib.PDFDocument;
     var StandardFonts = PDFLib.StandardFonts;
     var rgb           = PDFLib.rgb;
     var v             = STATE.values;
     var items         = v['items'] || [];
     var black         = rgb(0.11, 0.11, 0.11);
+    var grey          = rgb(0.35, 0.35, 0.35);
+    var isPurchase    = STATE.type === 'purchase';
 
-    var templateUrl = STATE.type === 'purchase'
+    // Totals come from the planner (integer cents over ALL rows), never the DOM.
+    var plan = isPurchase
+      ? FP.planPrfPages(items, v['pr-shipping-amt'], PR_Y.length)
+      : FP.planRrPages(items, v['rr-tax'], RR_Y.length);
+    var sheetCount = plan.pages.length;
+
+    var templateBytes = await fetchTemplate(isPurchase
       ? './templates/purchase_request_blank.pdf'
-      : './templates/reimbursement_blank.pdf';
+      : './templates/reimbursement_blank.pdf');
+    var made  = await FP.createSheetDoc(PDFLib, templateBytes, sheetCount);
+    var doc   = made.doc;
+    var font  = await doc.embedFont(StandardFonts.Helvetica);
+    var page  = null;   // sheet currently being drawn
 
-    var doc;
-    try {
-      var resp = await fetch(templateUrl);
-      if (!resp.ok) throw new Error('template fetch failed');
-      doc = await PDFDocument.load(await resp.arrayBuffer());
-    } catch (e) {
-      doc = await PDFDocument.create();
-      doc.addPage([612, 792]);
-    }
-
-    var font = await doc.embedFont(StandardFonts.Helvetica);
-    var page = doc.getPages()[0];
-
-    function t(x, y, val, size) {
-      var str = String(val || '').trim();
+    function t(x, y, val, size, color) {
+      var str = String(val == null ? '' : val).trim();
       if (!str) return;
-      page.drawText(str, { x: x, y: y, size: size || 9, font: font, color: black });
+      str = str.split(/\r?\n/).map(FP.pdfSafeText).join('\n');
+      page.drawText(str, { x: x, y: y, size: size || 9, font: font, color: color || black });
+    }
+    // Right-aligned text ending at x.
+    function tr(xRight, y, val, size, color) {
+      var str = FP.pdfSafeText(val);
+      if (!str) return;
+      t(xRight - font.widthOfTextAtSize(str, size || 9), y, str, size, color);
+    }
+    function fit(x, y, val, maxWidth) {
+      FP.drawFitted(page, font, val, x, y, maxWidth, { size: 8, color: black });
     }
 
     var filename;
+    var attachResult = null;
 
     // ── Purchase Request ────────────────────────────────────────────────────
-    if (STATE.type === 'purchase') {
-
-      t(80,  711, v['pr-vendor']);                 // Vendor
-      t(386, 711, v['pr-date']);                   // Date Submitted
-      t(93,  694, v['pr-addr1']);                  // Address 1
-      t(93,  676, v['pr-addr2']);                  // Address 2
-      t(77,  659, v['pr-phone']);                  // Phone
-      t(92,  641, v['pr-fax']);                    // Fax/Email
-      t(204, 625, v['pr-ship-notes']);             // Shipping Instructions
-
-      // "Please circle" — draw a box around the chosen Operating/SGF option
+    if (isPurchase) {
       var fundIsSGF = (v['pr-fund'] || '').trim().toUpperCase() === 'SGF';
-      var boxX = fundIsSGF ? 107 : 40;
-      var boxW = fundIsSGF ? 25  : 44;
-      page.drawRectangle({ x: boxX, y: 554, width: boxW, height: 13, borderColor: black, borderWidth: 1 });
-
-      // Club/Sport blank line — team + grade level
       var teamGrade = [v['pr-team'], v['pr-grade']].filter(Boolean).join(' ');
-      t(270, 559, teamGrade, 8);
 
-      // Item rows (12 rows on the official grid)
-      var PR_Y = [496, 478, 459, 441, 423, 404, 386, 368, 349, 331, 313, 295];
-      items.forEach(function (item, i) {
-        if (i >= PR_Y.length) return;
-        var y = PR_Y[i];
-        t(88,  y, item.desc, 8);
-        if (item.price) t(312, y, '$' + parseFloat(item.price).toFixed(2), 8);
-        if (item.qty)   t(405, y, item.qty, 8);
-        if (item.total) t(512, y, '$' + parseFloat(item.total).toFixed(2), 8);
-      });
+      plan.pages.forEach(function (sheet, si) {
+        page = made.sheets[si];
 
-      if (v['pr-shipping-amt']) t(518, 263, '$' + parseFloat(v['pr-shipping-amt']).toFixed(2));
-      var sub = parseFloat(v['_subtotal'] || '0');
-      if (sub > 0) t(518, 245, '$' + sub.toFixed(2));
+        // Header repeats on every sheet.
+        t(80,  711, v['pr-vendor']);                 // Vendor
+        t(386, 711, v['pr-date']);                   // Date Submitted
+        t(93,  694, v['pr-addr1']);                  // Address 1
+        t(93,  676, v['pr-addr2']);                  // Address 2
+        t(77,  659, v['pr-phone']);                  // Phone
+        t(92,  641, v['pr-fax']);                    // Fax/Email
+        t(204, 625, v['pr-ship-notes']);             // Shipping Instructions
 
-      filename = safeName(lastName(v['pr-name'])) + '_' + safeName(v['pr-team']) + '_PRF.pdf';
+        // "Please circle" — draw a box around the chosen Operating/SGF option
+        page.drawRectangle({ x: fundIsSGF ? 107 : 40, y: 554, width: fundIsSGF ? 25 : 44, height: 13, borderColor: black, borderWidth: 1 });
 
-    // ── Reimbursement ───────────────────────────────────────────────────────
-    } else {
+        // Club/Sport blank line — team + grade level
+        t(270, 559, teamGrade, 8);
 
-      var sportTeam = buildSportTeam(v);
-      t(42,  647, v['rr-date']);
-      t(120, 647, v['rr-name'],     9);
-      t(246, 647, sportTeam,        9);
-      t(462, 647, v['rr-position'], 9);
+        FP.drawPageLabel(page, font, sheet.number, sheet.count, grey);
 
-      // Item rows (10 rows on the official grid)
-      var RR_Y = [583, 565, 546, 528, 510, 491, 473, 455, 437, 419];
-      items.forEach(function (item, i) {
-        if (i >= RR_Y.length) return;
-        var y = RR_Y[i];
-        t(40,  y, v['rr-date'],  8);   // receipt date
-        t(100, y, item.vendor,   8);
-        t(190, y, item.desc,     8);
-        var qtyNum = parseFloat(item.qty) || 1;
-        var amtNum = parseFloat(item.amount) || 0;
-        t(410, y, String(qtyNum), 8);
-        if (amtNum) {
-          var rate = qtyNum > 0 ? (amtNum / qtyNum) : amtNum;
-          t(436, y, rate.toFixed(2), 8);     // rate (unit price)
-          t(500, y, amtNum.toFixed(2), 8);   // $ amount (line total)
+        sheet.rows.forEach(function (row, i) {
+          var y = PR_Y[i];
+          var item = row.item;
+          fit(88, y, item.desc, 216);                // Description column (88 → 307)
+          var priceCents = FP.toCents(item.price);
+          if (priceCents != null) t(312, y, FP.formatDollars(priceCents), 8);
+          if (String(item.qty || '').trim()) t(405, y, String(item.qty).trim(), 8);
+          if (row.cents != null) t(512, y, FP.formatDollars(row.cents), 8);
+        });
+
+        if (!sheet.isLast) {
+          tr(405, 245, 'Continued on next page - page subtotal ' + FP.formatDollars(sheet.pageSubtotalCents) +
+            ', running subtotal ' + FP.formatDollars(sheet.runningSubtotalCents), 7.5, grey);
+          return;
+        }
+        if (String(v['pr-shipping-amt'] || '').trim() && FP.toCents(v['pr-shipping-amt']) != null) {
+          t(518, 263, FP.formatDollars(plan.shippingCents));
+        }
+        if (plan.subtotalCents > 0) t(518, 245, FP.formatDollars(plan.subtotalCents));   // all sheets
+        if (plan.shippingCents > 0) {
+          tr(480, 227, 'Total with shipping:', 8);
+          t(518, 227, FP.formatDollars(plan.grandTotalCents));
         }
       });
 
-      var total = parseFloat(v['_total'] || v['_subtotal'] || '0');
-      if (total > 0) t(500, 401, total.toFixed(2), 10);
+      filename = safeName(lastName(v['pr-name'])) + '_' + safeName(v['pr-team']) + '_PRF.pdf';
+
+      // Every uploaded receipt / invoice / order goes after the form sheets.
+      if (STATE.files.length) {
+        attachResult = await FP.appendFilesToPdf(PDFLib, doc, font, black, STATE.files, fileToJpeg, { label: 'Attached file' });
+      }
+
+    // ── Reimbursement ───────────────────────────────────────────────────────
+    } else {
+      var sportTeam = buildSportTeam(v);
+
+      plan.pages.forEach(function (sheet, si) {
+        page = made.sheets[si];
+        t(42,  647, v['rr-date']);
+        t(120, 647, v['rr-name'],     9);
+        t(246, 647, sportTeam,        9);
+        t(462, 647, v['rr-position'], 9);
+        FP.drawPageLabel(page, font, sheet.number, sheet.count, grey);
+
+        sheet.rows.forEach(function (row, i) {
+          var y = RR_Y[i];
+          var item = row.item;
+          t(40,  y, v['rr-date'],  8);   // receipt date
+          fit(100, y, item.vendor, 84);  // Vendor column (96 → 186)
+          fit(190, y, item.desc, 208);   // Description column (186 → 401)
+          var qtyNum = parseFloat(item.qty) || 1;
+          t(410, y, String(qtyNum), 8);
+          if (row.cents) {
+            t(436, y, FP.formatCents(FP.rateCents(row.cents, qtyNum)), 8);   // rate (unit price)
+            t(500, y, FP.formatCents(row.cents), 8);                          // $ amount (line total)
+          }
+        });
+
+        if (!sheet.isLast) {
+          tr(440, 401, 'Continued on next page - page subtotal', 7, grey);
+          t(500, 401, FP.formatCents(sheet.pageSubtotalCents), 10);
+          return;
+        }
+        if (sheet.count > 1) {
+          tr(440, 401, 'All ' + sheet.count + ' pages' + (plan.taxCents ? ', less tax ' + FP.formatDollars(plan.taxCents) : ''), 7, grey);
+        }
+        if (plan.reimbursableCents > 0) t(500, 401, FP.formatCents(plan.reimbursableCents), 10);
+      });
 
       filename = safeName(lastName(v['rr-name'])) + '_RRF.pdf';
     }
 
     var bytes = await doc.save();
-    return { bytes: bytes, filename: filename };
+    return { bytes: bytes, filename: filename, attach: attachResult };
+  }
+
+  // ── Uploaded image → JPEG bytes for the PDF ────────────────────────────────
+  function loadScriptOnce(src, globalName) {
+    return new Promise(function (resolve, reject) {
+      if (globalName && typeof window[globalName] !== 'undefined') { resolve(window[globalName]); return; }
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function () { resolve(globalName ? window[globalName] : true); };
+      s.onerror = function () { reject(new Error('Failed to load converter')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function convertHeicBlob(file) {
+    var convert = await loadScriptOnce('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js', 'heic2any');
+    if (typeof convert !== 'function') throw new Error('HEIC converter unavailable');
+    var out = await convert({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+    return Array.isArray(out) ? out[0] : out;
+  }
+
+  function drawBlobToJpeg(blob, maxDim, quality) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (!w || !h) { URL.revokeObjectURL(url); reject(new Error('Image has no dimensions')); return; }
+        var scale = Math.min(1, maxDim / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (out) {
+          if (!out) { reject(new Error('Could not compress image')); return; }
+          out.arrayBuffer().then(function (buf) { resolve({ bytes: new Uint8Array(buf) }); }, reject);
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read that image. Try a JPEG or PNG.')); };
+      img.src = url;
+    });
+  }
+
+  async function fileToJpeg(file, maxDim, quality) {
+    if (FP.isHeicFile(file)) {
+      try { return await drawBlobToJpeg(await convertHeicBlob(file), maxDim, quality); }
+      catch (heicErr) { return await drawBlobToJpeg(file, maxDim, quality); }
+    }
+    return await drawBlobToJpeg(file, maxDim, quality);
+  }
+
+  function attachWarning(result) {
+    var a = result && result.attach;
+    if (!a || !a.failed.length) return '';
+    return 'These files could not be added to the PDF — please send them separately: ' +
+      a.failed.map(function (f) { return f.name + ' (' + f.error + ')'; }).join(', ');
   }
 
   function downloadBytes(bytes, filename) {
@@ -948,6 +1242,8 @@
     try {
       var result = await buildPdfDoc();
       downloadBytes(result.bytes, result.filename);
+      var warn = attachWarning(result);
+      if (warn) setTimeout(function () { alert('PDF downloaded. ' + warn); }, 400);
     } catch (err) {
       alert('PDF generation failed: ' + err.message);
     }
@@ -956,6 +1252,8 @@
   async function sendToAD() {
     try {
       var result = await buildPdfDoc();
+      var warn = attachWarning(result);
+      if (warn) alert(warn);
       var file = new File([result.bytes], result.filename, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
@@ -982,7 +1280,7 @@
   // ── Bootstrap ──────────────────────────────────────────────────────────────
   try {
     window.app = {
-      start: start, onPhoto: onPhoto, next: next,
+      start: start, onPhoto: onPhoto, onFiles: onFiles, removeFile: removeFile, next: next,
       stepBack: stepBack, stepNext: stepNext,
       generatePDF: generatePDF, sendToAD: sendToAD, resetAll: resetAll,
       skipOcrWait: skipOcrWait

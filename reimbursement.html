@@ -34,14 +34,32 @@
           <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 16v-8m0 0l-3 3m3-3l3 3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
           </svg>
-          <p class="upload-title">Upload a Receipt</p>
-          <p class="upload-sub">Drag and drop a photo, or click to browse</p>
+          <p class="upload-title">Upload Receipts</p>
+          <p class="upload-sub">Drag and drop photos or PDFs, or click to browse. You can add more than one.</p>
           <div class="upload-actions">
-            <label class="btn btn-primary" id="choose-file-label">
-              Choose File
-              <input type="file" id="file-input" accept="image/*,.heic,.heif,application/pdf" capture="environment" style="display:none" />
+            <label class="btn btn-primary file-pick-btn" id="choose-file-label">
+              Choose Files
+              <input type="file" id="file-input" accept="image/*,.heic,.heif,application/pdf" multiple style="display:none" />
+            </label>
+            <label class="btn btn-outline file-pick-btn">
+              Take Photo
+              <input type="file" class="extra-file-input" accept="image/*,.heic,.heif" capture="environment" style="display:none" />
             </label>
             <button type="button" class="btn btn-ghost" onclick="app.skipUpload()">Skip — fill manually</button>
+          </div>
+        </div>
+        <div id="file-panel" class="file-panel" style="display:none">
+          <div class="file-summary" id="file-summary"></div>
+          <div id="file-list" class="file-list" aria-live="polite"></div>
+          <div class="file-panel-actions">
+            <label class="btn btn-outline file-pick-btn">
+              + Add another file
+              <input type="file" class="extra-file-input" accept="image/*,.heic,.heif,application/pdf" multiple style="display:none" />
+            </label>
+            <label class="btn btn-outline file-pick-btn">
+              Take Photo
+              <input type="file" class="extra-file-input" accept="image/*,.heic,.heif" capture="environment" style="display:none" />
+            </label>
           </div>
         </div>
         <div id="preview-wrap" class="preview" style="display:none;margin-top:16px">
@@ -101,6 +119,7 @@
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="assets/busy-button.js"></script>
+<script src="assets/form-pages.js"></script>
 <script>
 (function () {
   'use strict';
@@ -153,10 +172,15 @@
     ocrRunning: false,
     scanned: false,
     sigPad: null,
-    receiptFile: null,
+    receiptFiles: [],     // every receipt photo / PDF, in upload order
     receiptPreviewUrl: '',
+    ocrCache: {},         // fileKey -> extraction result
+    ocrGen: 0,            // bumped to cancel a pass (skip / reset)
+    ocrPending: false,
+    ocrBusy: false,
     pdfObjectUrl: ''
   };
+  var FP = window.CKFormPages;
 
   function $(id) { return document.getElementById(id); }
 
@@ -248,14 +272,19 @@
 
   function clearReceipt() {
     revokeUrl(STATE.receiptPreviewUrl);
-    STATE.receiptFile = null;
+    STATE.receiptFiles = [];
     STATE.receiptPreviewUrl = '';
+    STATE.ocrCache = {};
+    STATE.ocrGen += 1;        // drop results from any pass still running
+    STATE.ocrPending = false;
   }
 
   function resetUploadUi() {
     clearReceipt();
     $('preview-wrap').style.display = 'none';
     $('receipt-actions').style.display = 'none';
+    $('file-panel').style.display = 'none';
+    $('file-list').innerHTML = '';
     var img = $('receipt-img');
     if (img) {
       img.src = '';
@@ -264,42 +293,101 @@
     }
     $('upload-zone').style.display = 'flex';
     setOcrStatus(null);
-    var input = $('file-input');
-    if (input) input.value = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#file-input, .extra-file-input'), function (input) {
+      input.value = '';
+    });
   }
 
   function setupUpload() {
     var zone = $('upload-zone');
-    var input = $('file-input');
     zone.addEventListener('dragover', function (e) { e.preventDefault(); });
     zone.addEventListener('drop', function (e) {
       e.preventDefault();
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) onPhoto(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files && e.dataTransfer.files.length) addReceiptFiles(e.dataTransfer.files);
     });
-    input.addEventListener('change', function () {
-      if (input.files && input.files[0]) onPhoto(input.files[0]);
+    Array.prototype.forEach.call(document.querySelectorAll('#file-input, .extra-file-input'), function (input) {
+      input.addEventListener('change', function () {
+        if (input.files && input.files.length) addReceiptFiles(input.files);
+        input.value = '';   // allow re-adding a file after removing it
+      });
     });
   }
 
-  function onPhoto(file) {
+  function addReceiptFiles(fileList) {
     STATE.scanned = true;
-    clearReceipt();
-    STATE.receiptFile = file;
-    STATE.receiptPreviewUrl = URL.createObjectURL(file);
-    $('upload-zone').style.display = 'none';
-    $('preview-wrap').style.display = 'block';
-    $('receipt-actions').style.display = 'flex';
+    STATE.receiptFiles = FP.addFiles(STATE.receiptFiles, fileList);
+    renderReceiptFiles();
+    scheduleOcr();
+  }
+
+  // Back-compat: a single file still works.
+  function onPhoto(file) { if (file) addReceiptFiles([file]); }
+
+  function removeReceiptFile(index) {
+    var gone = STATE.receiptFiles[index];
+    STATE.receiptFiles = FP.removeFileAt(STATE.receiptFiles, index);
+    if (gone) delete STATE.ocrCache[FP.fileKey(gone)];
+    if (!STATE.receiptFiles.length) {
+      clearOcrValues();
+      STATE.scanned = false;
+      resetUploadUi();
+      return;
+    }
+    renderReceiptFiles();
+    scheduleOcr();
+  }
+
+  function renderReceiptFiles() {
+    var files = STATE.receiptFiles;
+    var has = files.length > 0;
+    $('upload-zone').style.display = has ? 'none' : 'flex';
+    $('file-panel').style.display = has ? 'block' : 'none';
+    $('receipt-actions').style.display = has ? 'flex' : 'none';
+    $('file-summary').textContent = FP.summarizeFiles(files, 'receipt');
+
+    var list = $('file-list');
+    list.innerHTML = '';
+    files.forEach(function (f, i) {
+      var row = document.createElement('div');
+      row.className = 'file-row';
+      var info = document.createElement('div');
+      info.className = 'file-info';
+      var name = document.createElement('div');
+      name.className = 'file-name';
+      name.textContent = f.name || ('Receipt ' + (i + 1));
+      var meta = document.createElement('div');
+      meta.className = 'file-meta';
+      meta.textContent = (isPdfFile(f) ? 'PDF' : 'Photo') + ' · ' + FP.formatFileSize(f.size);
+      info.appendChild(name);
+      info.appendChild(meta);
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn btn-ghost file-remove';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + (f.name || 'receipt ' + (i + 1)));
+      rm.onclick = function () { removeReceiptFile(i); };
+      row.appendChild(info);
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+
+    // Preview the first photo; PDFs have no thumbnail.
+    revokeUrl(STATE.receiptPreviewUrl);
+    STATE.receiptPreviewUrl = '';
     var img = $('receipt-img');
-    if (isPdfFile(file)) {
-      img.style.display = 'none';
-      img.removeAttribute('src');
-      img.alt = 'PDF receipt attached';
-    } else {
+    var first = FP.firstImageIndex(files);
+    if (first >= 0) {
+      STATE.receiptPreviewUrl = URL.createObjectURL(files[first]);
       img.style.display = 'block';
       img.alt = 'Receipt preview';
       img.src = STATE.receiptPreviewUrl;
+      $('preview-wrap').style.display = 'block';
+    } else {
+      img.removeAttribute('src');
+      img.style.display = 'none';
+      img.alt = 'PDF receipt attached';
+      $('preview-wrap').style.display = 'none';
     }
-    runOCR(file);
   }
 
   function stepBack() {
@@ -395,29 +483,83 @@
     });
   }
 
-  async function runOCR(file) {
-    setOcrStatus('running', 'Reading receipt with AI…');
-    var usedClaude = false;
-    try {
-      usedClaude = await tryClaudeExtract(file);
-      if (usedClaude) {
-        setOcrStatus('done', 'Receipt read — review store name and line items on the next screens.');
-        return;
-      }
-    } catch (e) { /* fall through to Tesseract */ }
+  // Read every file one at a time (AI extract first, Tesseract fallback for
+  // photos) and merge the results. Adding or removing a file restarts the
+  // pass; files already read come from the cache.
+  function scheduleOcr() {
+    STATE.ocrPending = true;
+    if (!STATE.ocrBusy) ocrLoop();
+  }
 
-    if (typeof Tesseract === 'undefined') {
-      setOcrStatus('error', 'OCR unavailable — enter the store name and items manually.');
-      return;
+  async function ocrLoop() {
+    STATE.ocrBusy = true;
+    try {
+      while (STATE.ocrPending) {
+        STATE.ocrPending = false;
+        await ocrPass(STATE.ocrGen);
+      }
+    } finally {
+      STATE.ocrBusy = false;
     }
+  }
+
+  async function extractFile(file) {
+    try {
+      var data = await tryClaudeExtract(file);
+      if (data) return extractionFromClaude(data);
+    } catch (e) { /* fall through to Tesseract */ }
+    if (isPdfFile(file)) return { failed: true, error: 'PDF could not be read automatically' };
+    if (typeof Tesseract === 'undefined') return { failed: true, error: 'OCR unavailable' };
     try {
       var canvas = await downscaleImage(file, 1600);
       var result = await Tesseract.recognize(canvas, 'eng');
-      applyOcrResults(parseReceiptText((result.data && result.data.text) || ''));
-      setOcrStatus('done', 'Receipt read — please confirm the store name (check carefully).');
+      return extractionFromOcr(parseReceiptText((result.data && result.data.text) || ''));
     } catch (e) {
-      setOcrStatus('error', 'Could not read receipt — fill in manually on the next screens.');
+      return { failed: true, error: e.message || 'Could not read receipt' };
     }
+  }
+
+  async function ocrPass(gen) {
+    var files = STATE.receiptFiles.slice();
+    if (!files.length) { setOcrStatus(null); return; }
+    var results = [];
+    var failed = 0;
+    for (var i = 0; i < files.length; i++) {
+      if (gen !== STATE.ocrGen || STATE.ocrPending) return;   // superseded
+      var key = FP.fileKey(files[i]);
+      if (!STATE.ocrCache[key]) {
+        setOcrStatus('running', files.length > 1
+          ? 'Reading receipt ' + (i + 1) + ' of ' + files.length + ' with AI…'
+          : 'Reading receipt with AI…');
+        var r = await extractFile(files[i]);
+        if (gen !== STATE.ocrGen) return;
+        STATE.ocrCache[key] = r;
+      }
+      if (STATE.ocrCache[key].failed) failed++;
+      else results.push(STATE.ocrCache[key]);
+    }
+    if (gen !== STATE.ocrGen || STATE.ocrPending) return;
+
+    applyExtractions(results);
+
+    var n = files.length;
+    if (!results.length) {
+      setOcrStatus('error', n > 1
+        ? 'Could not read these receipts — fill in manually on the next screens. All ' + n + ' files will still be attached.'
+        : 'Could not read receipt — fill in manually on the next screens.');
+      return;
+    }
+    var allAi = results.every(function (r) { return r.source === 'claude'; });
+    var msg;
+    if (n === 1) {
+      msg = allAi
+        ? 'Receipt read — review store name and line items on the next screens.'
+        : 'Receipt read — please confirm the store name (check carefully).';
+    } else {
+      msg = FP.plural(results.length, 'receipt') + ' read — review the store name and line items on the next screens.';
+      if (failed) msg += ' ' + FP.plural(failed, 'file') + ' could not be read; add ' + (failed > 1 ? 'their' : 'its') + ' items by hand (' + (failed > 1 ? 'they' : 'it') + ' will still be attached).';
+    }
+    setOcrStatus('done', msg);
   }
 
   async function tryClaudeExtract(file) {
@@ -427,12 +569,10 @@
       method: 'POST',
       body: formData,
     });
-    if (!resp.ok) return false;
+    if (!resp.ok) return null;
     var data = await resp.json();
-    if (!data || data.error) return false;
-    applyClaudeResults(data);
-    STATE.values['_ocr_source'] = 'claude';
-    return true;
+    if (!data || data.error) return null;
+    return data;
   }
 
   function looksLikeTaxLabel(text) {
@@ -465,29 +605,48 @@
     return '';
   }
 
-  function applyClaudeResults(data) {
-    var vendor = sanitizeVendor(data.vendor || '');
-    if (vendor) {
-      STATE.values['rr-vendor'] = vendor;
+  function extractionFromClaude(data) {
+    var pulled = splitTaxFromItems(Array.isArray(data.items) ? data.items : []);
+    return {
+      source: 'claude',
+      vendor: sanitizeVendor(data.vendor || ''),
+      date: data.date ? (normalizeDate(data.date) || data.date) : '',
+      items: pulled.items,
+      tax: labeledTaxAmount(data.tax, data.tax_line, pulled.taxFromItems)
+    };
+  }
+
+  // Forget values a previous pass filled in (e.g. from a removed file).
+  function clearOcrValues() {
+    ['rr-vendor', 'rr-date', 'rr-tax', 'items'].forEach(function (k) {
+      if (STATE.values['_ocr_' + k]) { delete STATE.values[k]; delete STATE.values['_ocr_' + k]; }
+    });
+    delete STATE.values['_ocr_source'];
+  }
+
+  // Merge results from all files: store name and date from the first file
+  // that has them, line items from every file, tax summed across receipts.
+  function applyExtractions(results) {
+    clearOcrValues();
+    var merged = FP.mergeExtractions(results);
+    if (merged.vendor) {
+      STATE.values['rr-vendor'] = merged.vendor;
       STATE.values['_ocr_rr-vendor'] = true;
     }
-    if (data.date) {
-      STATE.values['rr-date'] = normalizeDate(data.date) || data.date;
-      STATE.values['_ocr_rr-date'] = true;
-    }
-    var pulled = splitTaxFromItems(Array.isArray(data.items) ? data.items : []);
-    if (pulled.items.length) {
-      STATE.values['items'] = pulled.items;
+    if (merged.date) { STATE.values['rr-date'] = merged.date; STATE.values['_ocr_rr-date'] = true; }
+    if (merged.items.length) {
+      STATE.values['items'] = merged.items;
       STATE.values['_ocr_items'] = true;
     }
-    var tax = labeledTaxAmount(data.tax, data.tax_line, pulled.taxFromItems);
-    if (tax) {
-      STATE.values['rr-tax'] = tax;
+    if (merged.tax) {
+      STATE.values['rr-tax'] = merged.tax;
       STATE.values['_ocr_rr-tax'] = true;
     } else {
       delete STATE.values['rr-tax'];
       delete STATE.values['_ocr_rr-tax'];
     }
+    var firstVendor = results.filter(function (r) { return r.vendor; })[0];
+    if (firstVendor && firstVendor.source === 'claude') STATE.values['_ocr_source'] = 'claude';
   }
 
   function sanitizeVendor(name) {
@@ -589,29 +748,17 @@
     return result;
   }
 
-  function applyOcrResults(parsed) {
-    var vendor = sanitizeVendor(parsed.vendor || '');
-    if (vendor) {
-      STATE.values['rr-vendor'] = vendor;
-      STATE.values['_ocr_rr-vendor'] = true;
-    }
-    if (parsed.date) { STATE.values['rr-date'] = parsed.date; STATE.values['_ocr_rr-date'] = true; }
+  function extractionFromOcr(parsed) {
     var pulled = splitTaxFromItems(parsed.items || []);
-    if (pulled.items.length) {
-      STATE.values['items'] = pulled.items;
-      STATE.values['_ocr_items'] = true;
-    } else if (parsed.vendor) {
-      STATE.values['items'] = [{ desc: '', qty: '1', amount: parsed.total || '' }];
-      STATE.values['_ocr_items'] = true;
-    }
-    var tax = labeledTaxAmount(parsed.tax, parsed.tax_line, pulled.taxFromItems);
-    if (tax) {
-      STATE.values['rr-tax'] = tax;
-      STATE.values['_ocr_rr-tax'] = true;
-    } else {
-      delete STATE.values['rr-tax'];
-      delete STATE.values['_ocr_rr-tax'];
-    }
+    var items = pulled.items;
+    if (!items.length && parsed.vendor) items = [{ desc: '', qty: '1', amount: parsed.total || '' }];
+    return {
+      source: 'ocr',
+      vendor: sanitizeVendor(parsed.vendor || ''),
+      date: parsed.date || '',
+      items: items,
+      tax: labeledTaxAmount(parsed.tax, parsed.tax_line, pulled.taxFromItems)
+    };
   }
 
   function persistAll() {
@@ -681,18 +828,20 @@
     return tr;
   }
 
+  // Same cents math as the PDF (CKFormPages), so screen and paper agree.
   function recalcTotals(container) {
-    var sum = 0;
-    Array.prototype.forEach.call(container.querySelectorAll('tbody tr'), function (row) {
-      var v = parseFloat((row.querySelector('[data-key="amount"]') || {}).value);
-      if (isFinite(v)) sum += v;
+    var items = Array.prototype.map.call(container.querySelectorAll('tbody tr'), function (row) {
+      var item = {};
+      Array.prototype.forEach.call(row.querySelectorAll('input[data-key]'), function (el) {
+        item[el.getAttribute('data-key')] = el.value;
+      });
+      return item;
     });
+    var plan = FP.planRrPages(items, (container.querySelector('[data-field="rr-tax"]') || {}).value);
     var subEl = container.querySelector('.subtotal-val');
-    if (subEl) subEl.textContent = sum.toFixed(2);
-    var tax = parseFloat((container.querySelector('[data-field="rr-tax"]') || {}).value) || 0;
-    if (!isFinite(tax)) tax = 0;
+    if (subEl) subEl.textContent = FP.formatCents(plan.subtotalCents);
     var totEl = container.querySelector('.total-val');
-    if (totEl) totEl.textContent = Math.max(0, sum - tax).toFixed(2);
+    if (totEl) totEl.textContent = FP.formatCents(plan.reimbursableCents);
   }
 
   function bindRow(row, container) {
@@ -1143,58 +1292,26 @@
     }
   }
 
+  // Every uploaded receipt goes after the form sheets: each photo on its own
+  // page (fit to page), PDF receipts' pages copied in. A file that fails is
+  // skipped and reported; the rest are still attached.
   async function appendReceiptToPdf(doc, font, black) {
-    var file = STATE.receiptFile;
-    if (!file) return;
-    if (isPdfFile(file)) {
-      var src = await PDFLib.PDFDocument.load(await file.arrayBuffer());
-      var copied = await doc.copyPages(src, src.getPageIndices());
-      copied.forEach(function (p) { doc.addPage(p); });
-      return;
-    }
-    var jpeg;
-    try {
-      jpeg = await receiptFileToJpeg(file, 1600, 0.82);
-    } catch (e) {
-      throw new Error(e.message || 'Could not read receipt photo');
-    }
-    var img;
-    try {
-      img = await doc.embedJpg(jpeg.bytes);
-    } catch (e) {
-      jpeg = await receiptFileToJpeg(file, 1200, 0.65);
-      img = await doc.embedJpg(jpeg.bytes);
-    }
-    var pageW = 612;
-    var pageH = 792;
-    var page = doc.addPage([pageW, pageH]);
-    var margin = 36;
-    var header = 28;
-    var maxW = pageW - margin * 2;
-    var maxH = pageH - margin - header;
-    var scale = Math.min(maxW / img.width, maxH / img.height, 1);
-    var w = img.width * scale;
-    var h = img.height * scale;
-    page.drawText('Attached receipt', {
-      x: margin,
-      y: pageH - 24,
-      size: 11,
-      font: font,
-      color: black
-    });
-    page.drawImage(img, {
-      x: (pageW - w) / 2,
-      y: margin,
-      width: w,
-      height: h
-    });
+    var files = STATE.receiptFiles;
+    if (!files.length) return { attached: 0, failed: [] };
+    return FP.appendFilesToPdf(PDFLib, doc, font, black, files, receiptFileToJpeg, { label: 'Attached receipt' });
+  }
+
+  function receiptsPhrase() {
+    var n = STATE.receiptFiles.length;
+    return n === 1 ? 'receipt' : FP.plural(n, 'receipt file');
   }
 
   function updateDownloadCopy() {
     var blurb = $('download-blurb');
     if (!blurb) return;
-    blurb.textContent = STATE.receiptFile
-      ? 'Your signed form and receipt photo are ready. Download the PDF or send it to Kenny Hin, Athletic Director.'
+    var n = STATE.receiptFiles.length;
+    blurb.textContent = n
+      ? 'Your signed form and ' + (n === 1 ? 'receipt' : n + ' receipt files') + ' are ready. Download the PDF or send it to Kenny Hin, Athletic Director.'
       : 'Your signed PDF is ready. Download it or send directly to Kenny Hin, Athletic Director.';
   }
 
@@ -1234,81 +1351,108 @@
     wrap.style.display = 'block';
   }
 
+  // 10 item rows per official sheet; longer receipts continue on extra
+  // copies of the same template page.
+  var RR_Y = [583, 565, 546, 528, 510, 491, 473, 455, 437, 419];
+
   async function buildPdfDoc() {
     if (typeof PDFLib === 'undefined') throw new Error('PDF library not loaded.');
-    var PDFDocument = PDFLib.PDFDocument;
     var StandardFonts = PDFLib.StandardFonts;
     var rgb = PDFLib.rgb;
     var v = STATE.values;
-    var items = v['items'] || [];
     var vendorName = (v['rr-vendor'] || '').trim();
     var black = rgb(0.11, 0.11, 0.11);
+    var grey = rgb(0.35, 0.35, 0.35);
 
-    var doc;
+    // Totals come from the planner (integer cents over ALL rows), never the DOM.
+    var plan = FP.planRrPages(v['items'] || [], v['rr-tax'], RR_Y.length);
+
+    var templateBytes = null;
     try {
       var resp = await fetch('./templates/reimbursement_blank.pdf');
       if (!resp.ok) throw new Error('template fetch failed');
-      doc = await PDFDocument.load(await resp.arrayBuffer());
-    } catch (e) {
-      doc = await PDFDocument.create();
-      doc.addPage([612, 792]);
+      templateBytes = await resp.arrayBuffer();
+    } catch (e) { /* blank pages */ }
+
+    var made = await FP.createSheetDoc(PDFLib, templateBytes, plan.pages.length);
+    var doc = made.doc;
+    var font = await doc.embedFont(StandardFonts.Helvetica);
+    var page = null;
+    function t(x, y, val, size, color) {
+      var str = FP.pdfSafeText(val).trim();
+      if (!str) return;
+      page.drawText(str, { x: x, y: y, size: size || 9, font: font, color: color || black });
+    }
+    function tr(xRight, y, val, size, color) {
+      var str = FP.pdfSafeText(val);
+      if (str) t(xRight - font.widthOfTextAtSize(str, size || 9), y, str, size, color);
+    }
+    function fit(x, y, val, maxWidth) {
+      FP.drawFitted(page, font, val, x, y, maxWidth, { size: 8, color: black });
     }
 
-    var font = await doc.embedFont(StandardFonts.Helvetica);
-    var page = doc.getPages()[0];
-    function t(x, y, val, size) {
-      var str = String(val || '').trim();
-      if (!str) return;
-      page.drawText(str, { x: x, y: y, size: size || 9, font: font, color: black });
+    var sigImg = null;
+    if (v['_signature_png']) {
+      try { sigImg = await doc.embedPng(dataUrlToBytes(v['_signature_png'])); }
+      catch (e) { /* signature embed failed — continue without */ }
     }
 
     var sportTeam = buildSportTeam(v);
-    t(42, 647, formatPdfDate(v['rr-date']));
-    t(120, 647, v['rr-name'], 9);
-    t(246, 647, sportTeam, 9);
-    t(462, 647, v['rr-position'], 9);
+    plan.pages.forEach(function (sheet, si) {
+      page = made.sheets[si];
+      t(42, 647, formatPdfDate(v['rr-date']));
+      t(120, 647, v['rr-name'], 9);
+      t(246, 647, sportTeam, 9);
+      t(462, 647, v['rr-position'], 9);
+      FP.drawPageLabel(page, font, sheet.number, sheet.count, grey);
 
-    var RR_Y = [583, 565, 546, 528, 510, 491, 473, 455, 437, 419];
-    items.forEach(function (item, i) {
-      if (i >= RR_Y.length) return;
-      var y = RR_Y[i];
-      t(40, y, formatPdfDate(v['rr-date']), 8);
-      t(100, y, vendorName, 8);
-      t(190, y, item.desc, 8);
-      var qtyNum = parseFloat(item.qty) || 1;
-      var amtNum = parseFloat(item.amount) || 0;
-      t(410, y, String(qtyNum), 8);
-      if (amtNum) {
-        var rate = qtyNum > 0 ? (amtNum / qtyNum) : amtNum;
-        t(436, y, rate.toFixed(2), 8);
-        t(500, y, amtNum.toFixed(2), 8);
+      sheet.rows.forEach(function (row, i) {
+        var y = RR_Y[i];
+        t(40, y, formatPdfDate(v['rr-date']), 8);
+        fit(100, y, vendorName, 84);        // Vendor column (96 → 186)
+        fit(190, y, row.item.desc, 208);    // Description column (186 → 401)
+        var qtyNum = parseFloat(row.item.qty) || 1;
+        t(410, y, String(qtyNum), 8);
+        if (row.cents) {
+          t(436, y, FP.formatCents(FP.rateCents(row.cents, qtyNum)), 8);
+          t(500, y, FP.formatCents(row.cents), 8);
+        }
+      });
+
+      if (!sheet.isLast) {
+        tr(440, 401, 'Continued on next page - page subtotal', 7, grey);
+        t(500, 401, FP.formatCents(sheet.pageSubtotalCents), 10);
+      } else {
+        if (sheet.count > 1) {
+          tr(440, 401, 'All ' + sheet.count + ' pages' + (plan.taxCents ? ', less tax ' + FP.formatDollars(plan.taxCents) : ''), 7, grey);
+        }
+        if (plan.reimbursableCents > 0) t(500, 401, FP.formatCents(plan.reimbursableCents), 10);
       }
+
+      if (sigImg) page.drawImage(sigImg, { x: 42, y: 328, width: 170, height: 42 });
+      t(480, 340, formatPdfDate(v['rr-sign-date'] || v['rr-date']), 9);
     });
 
-    var total = parseFloat(v['_total'] || v['_subtotal'] || '0');
-    if (total > 0) t(500, 401, total.toFixed(2), 10);
-
-    if (v['_signature_png']) {
-      try {
-        var sigImg = await doc.embedPng(dataUrlToBytes(v['_signature_png']));
-        page.drawImage(sigImg, { x: 42, y: 328, width: 170, height: 42 });
-      } catch (e) { /* signature embed failed — continue without */ }
-    }
-    t(480, 340, formatPdfDate(v['rr-sign-date'] || v['rr-date']), 9);
-
     var receiptWarning = '';
-    if (STATE.receiptFile) {
+    var attached = 0;
+    if (STATE.receiptFiles.length) {
       try {
-        await appendReceiptToPdf(doc, font, black);
+        var res = await appendReceiptToPdf(doc, font, black);
+        attached = res.attached;
+        if (res.failed.length) {
+          receiptWarning = res.failed.map(function (f) { return f.name + ' (' + f.error + ')'; }).join(', ');
+        }
       } catch (e) {
-        receiptWarning = e.message || 'Receipt photo could not be attached.';
+        receiptWarning = e.message || 'Receipt could not be attached.';
       }
     }
 
     return {
       bytes: await doc.save(),
       filename: safeName(lastName(v['rr-name'])) + '_RRF.pdf',
-      receiptWarning: receiptWarning
+      receiptWarning: receiptWarning,
+      attached: attached,
+      sheets: plan.pages.length
     };
   }
 
@@ -1352,19 +1496,25 @@
     }
     try {
       setDownloadBusy(true, 'Preparing PDF…');
-      showDownloadMessage('info', STATE.receiptFile
-        ? 'Building form and attaching your receipt…'
+      showDownloadMessage('info', STATE.receiptFiles.length
+        ? 'Building form and attaching your ' + receiptsPhrase() + '…'
         : 'Building your reimbursement PDF…');
       hidePdfReady();
       persistAll();
       var result = await buildPdfDoc();
       downloadBytes(result.bytes, result.filename, previewWin);
       if (result.receiptWarning) {
-        showDownloadMessage('error', 'PDF is ready, but the receipt was not attached: ' + result.receiptWarning);
+        showDownloadMessage('error', (result.attached
+          ? 'PDF is ready with ' + FP.plural(result.attached, 'receipt file') + ' attached, but these could not be attached: '
+          : 'PDF is ready, but the receipt was not attached: ') + result.receiptWarning);
       } else {
-        showDownloadMessage('ok', STATE.receiptFile
-          ? 'PDF ready. Receipt photo is on the following page.'
-          : 'PDF ready.');
+        var n = STATE.receiptFiles.length;
+        var formNote = result.sheets > 1 ? ' The form continues over ' + result.sheets + ' pages.' : '';
+        showDownloadMessage('ok', (n === 0
+          ? 'PDF ready.'
+          : n === 1
+            ? 'PDF ready. Receipt is on the page after the form.'
+            : 'PDF ready. ' + n + ' receipt files attached after the form.') + formNote);
       }
     } catch (err) {
       if (previewWin && !previewWin.closed) previewWin.close();
@@ -1382,7 +1532,7 @@
       var result = await buildPdfDoc();
       var file = new File([result.bytes], result.filename, { type: 'application/pdf' });
       if (result.receiptWarning) {
-        showDownloadMessage('error', 'Receipt was not attached: ' + result.receiptWarning);
+        showDownloadMessage('error', 'Not attached: ' + result.receiptWarning);
       }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'Coach Reimbursement', text: 'Please send this to ' + AD_EMAIL });
@@ -1418,6 +1568,8 @@
   }
 
   window.app = {
+    onPhoto: onPhoto,
+    removeReceiptFile: removeReceiptFile,
     skipUpload: skipUpload,
     nextFromReceipt: nextFromReceipt,
     stepBack: stepBack,
