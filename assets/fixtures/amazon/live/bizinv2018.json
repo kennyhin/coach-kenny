@@ -1,0 +1,63 @@
+{
+ "_note": "Live reader responses (public Amazon Business sample/ county invoice), completion order",
+ "pages": [
+  {
+   "vendor": "Amazon.com",
+   "date": "",
+   "order_number": "123-7654321-1234567",
+   "order_total": "35.86",
+   "items": [
+    {
+     "desc": "Fushing 20Pcs Carabiner Badge Reels Retractable ID Card Reels (Green)",
+     "qty": "1",
+     "amount": "16.65",
+     "unit_price": "16.65"
+    },
+    {
+     "desc": "Sanitaire Upright Round Vacuum Cleaner Belt, designed to fit all Sanitaire Uprights where the belt rides in the center of the brushroll, 3 belts in pa",
+     "qty": "1",
+     "amount": "5.20",
+     "unit_price": "5.20"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Shipping & handling",
+     "amount": "4.99",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "total_before_tax": "33.83",
+   "tax": "2.03",
+   "tax_line": "Tax $2.03",
+   "total": "35.86"
+  },
+  {
+   "vendor": "Amazon.com",
+   "date": "2018-10-18",
+   "order_number": "123-1234567-7654321",
+   "order_total": "35.86",
+   "items": [
+    {
+     "desc": "UpStart Battery 2-Pack Replacement Sanitaire SC5745A Vacuum Dust Cup Filter - Compatible Sanitaire 71738A-4, 62136A Filter",
+     "qty": "1",
+     "amount": "6.99",
+     "unit_price": "6.99"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Shipping & handling",
+     "amount": "4.99",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "total_before_tax": "33.83",
+   "tax": "2.03",
+   "tax_line": "Tax $2.03",
+   "total": "35.86"
+  }
+ ]
+}
