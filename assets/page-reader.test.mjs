@@ -277,42 +277,34 @@ test('formatProgress / progress callback read "Reading page N of 15"', async () 
   assert.deepEqual(dones, [...dones].sort((a, b) => a - b), 'done never goes backwards');
 });
 
-// ── Per-page reader: API first, Tesseract only when the API fails ──────────
+// ── Per-page reader: AI reader only, no Tesseract fallback ─────────────────
 function unitWithBlob(label) {
   return { key: label, label, pageNumber: 1, getBlob: async () => ({ type: 'image/jpeg', label }) };
 }
 
-test('Tesseract fallback is used only when the API fails or returns nothing', async () => {
+test('no text-recognition fallback: an API failure or empty reply fails the page and never calls ocr', async () => {
   const ocrCalls = [];
   const replies = {
     good: { vendor: 'Fake Supply Co', items: [{ desc: 'Cones', qty: 2, amount: 10, unit_price: 5 }] },
     empty: { items: [] },
-    error: { error: 'could not read' }
+    error: { error: 'reader_unavailable' }
   };
   const readOne = PR.makePageReader({
     api: async (blob) => {
-      if (blob.label === 'down') throw new Error('HTTP 502');
+      if (blob.label === 'down') throw new Error('Reader service error 503');
+      if (blob.label === 'network') throw new TypeError('Failed to fetch');
+      if (blob.label === 'timeout') { const e = new Error('The operation was aborted'); e.name = 'AbortError'; throw e; }
       return replies[blob.label];
     },
-    ocr: async (blob) => { ocrCalls.push(blob.label); return { vendor: 'OCR', items: [{ desc: 'OCR row', amount: '1.00' }] }; }
+    ocr: async (blob) => { ocrCalls.push(blob.label); return { vendor: 'OCR', items: [{ desc: 'Order Total: USD', amount: '364.00' }] }; }
   });
   const good = await readOne(unitWithBlob('good'));
   assert.equal(good.source, 'api');
   assert.deepEqual(good.items, [{ desc: 'Cones', qty: '2', amount: '10.00', unit_price: '5.00' }]);
-  assert.deepEqual(ocrCalls, []);
-  for (const l of ['empty', 'error', 'down']) {
-    const r = await readOne(unitWithBlob(l));
-    assert.equal(r.source, 'ocr', l);
+  for (const l of ['empty', 'error', 'down', 'network', 'timeout']) {
+    await assert.rejects(readOne(unitWithBlob(l)), Error, l);
   }
-  assert.deepEqual(ocrCalls, ['empty', 'error', 'down']);
-});
-
-test('a page fails when both the API and Tesseract fail', async () => {
-  const readOne = PR.makePageReader({
-    api: async () => { throw new Error('HTTP 500'); },
-    ocr: async () => null
-  });
-  await assert.rejects(readOne(unitWithBlob('x')), /HTTP 500|Nothing/);
+  assert.deepEqual(ocrCalls, [], 'the Tesseract fallback must never run');
 });
 
 test('page cache: a page read once is not sent to the API again', async () => {

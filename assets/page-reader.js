@@ -421,7 +421,7 @@
         if (hit) return hit;
       }
       var blob = await unit.getBlob();
-      var result = null, apiErr = null, ocrErr = null;
+      var result = null, apiErr = null;
       var tiles = null;
       if (cfg.tile && cfg.api && unit && unit.kind !== 'pdf') {
         try { tiles = await cfg.tile(blob, unit); } catch (e) { tiles = null; }
@@ -447,15 +447,13 @@
         } catch (e) { apiErr = e; result = null; }
         tiles = null;
       }
-      if (!result && cfg.ocr) {
-        try {
-          result = await cfg.ocr(blob, unit);
-          if (result) result.source = result.source || 'ocr';
-        } catch (e) { ocrErr = e; }
-      }
+      // No text-recognition (Tesseract) fallback: when the AI reader fails
+      // (low credit, non-2xx, timeout, network) the page is reported as failed
+      // and the coach enters the items by hand. A fallback used to invent rows
+      // from order totals, subtotals and shipping lines.
       blob = null;
       if (!result) {
-        throw new Error(errMsg(ocrErr || apiErr || 'Nothing could be read from this page'));
+        throw new Error(errMsg(apiErr || 'Nothing could be read from this page'));
       }
       if (cache && unit && unit.key) cache.set(unit.key, result);
       return result;

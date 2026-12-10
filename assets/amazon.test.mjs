@@ -300,15 +300,14 @@ test('tiled image: one unit, one API call per tile, tile extractions merged in o
   assertAmazonOrder(merged, plan);
 });
 
-test('tiles: a failing tile fails the API read (falls back to OCR); no tile() -> one request', async () => {
+test('tiles: a failing tile fails the page (no OCR fallback); no tile() -> one request', async () => {
   let n = 0;
   const readOne = PR.makePageReader({
     tile: async () => [{ i: 0 }, { i: 1 }],
     api: async (blob) => { n++; if (blob.i === 1) throw new Error('HTTP 500'); return { vendor: 'V', items: [{ desc: 'a', amount: '1' }] }; },
     ocr: async () => ({ vendor: 'OCR', items: [] })
   });
-  const r = await readOne({ kind: 'image', getBlob: async () => ({}) });
-  assert.equal(r.source, 'ocr');
+  await assert.rejects(readOne({ kind: 'image', getBlob: async () => ({}) }), /HTTP 500/);
   assert.equal(n, 2);
   // PDF pages are never tiled
   let tiled = false;

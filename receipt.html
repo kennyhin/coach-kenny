@@ -250,7 +250,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="assets/busy-button.js"></script>
 <script src="assets/form-pages.js"></script>
 <script src="assets/page-reader.js"></script>
@@ -481,9 +480,8 @@
 
   // ── OCR ────────────────────────────────────────────────────────────────────
   // Every uploaded file is split into pages (each PDF page, each photo; HEIC
-  // converted first) and every page is read: the AI reader first, Tesseract
-  // for that page if the AI can't. Up to 3 pages are read at once and the
-  // items are merged back in upload / page order. No page limit.
+  // converted first) and every page is read by the AI reader only (no text-recognition fallback).
+  // Up to 3 pages are read at once and the items are merged back in upload / page order. No page limit.
   var PR = window.CKPageReader;
   var statusView = null;
   function statusUi() {
@@ -542,16 +540,10 @@
     }
   }
 
-  var tesseractPage = PR ? PR.oneAtATime(async function (blob) {
-    var parsed = parseReceiptText(await PR.tesseractText(blob));
-    return (parsed.items.length || parsed.vendor) ? parsed : null;
-  }) : null;
-
   function pageReader() {
     // Tall phone screenshots are read in tiles inside one unit (PR.tileImage).
     return PR.makePageReader(PR.browserReaderConfig({
       fromApi: PR.normalizeApiData,
-      ocr: typeof Tesseract === 'undefined' ? null : tesseractPage,
       cache: PR.objectCache(STATE.ocrCache)
     }));
   }
@@ -619,15 +611,20 @@
     var parsed = STATE.type === 'purchase'
       ? PR.mergePass(pass, FP.mergeExtractions)
       : PR.mergePassByFile(pass, FP.mergeExtractionsByFile);
-    clearOcrValues();
-    applyOcrResults(parsed);
+    // Nothing was read (e.g. the AI reader is down): leave whatever is already
+    // on the form alone instead of clearing it.
+    var anyRead = (pass.pages || []).some(function (pg) { return pg.ok && pg.value; });
+    if (anyRead) {
+      clearOcrValues();
+      applyOcrResults(parsed);
+    }
     var summary = PR.formatSummary(pass, parsed.items.length);
     var failed = pass.failed;
     var ok = pass.pages.length - failed.length;
     var text;
     if (!ok) {
-      text = "Couldn't read " + (pass.pages.length > 1 ? 'these pages' : 'this file') +
-        ' — fill in manually on the next screens. Your files will still be attached to the PDF.';
+      text = "Couldn't read this receipt automatically, please enter the items by hand or try again later." +
+        ' Your files will still be attached to the PDF.';
     } else {
       text = '✓ ' + summary + (parsed.items.length ? ' — review on the next screens.' : '.');
       if (failed.length) text += ' Pages that failed will still be attached; add their items by hand or retry.';
