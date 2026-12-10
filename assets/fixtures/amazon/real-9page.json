@@ -1,0 +1,455 @@
+{
+ "_note": "SANITIZED stand-in for a real 9-page Amazon 'Order Details' PDF holding 4 orders (30 item lines, 34 units). Bodies are hand-built per-page API responses in the extended contract shape (order_number only on each order's header page, continues_previous on the page-3 fragment, unit_price + amount = qty x unit for 'N of:' rows). Item titles are public product listings; no names, addresses or account numbers.",
+ "file": "amazon-order-details-4-orders.pdf",
+ "pages": [
+  {
+   "page": 1,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-08",
+    "order_number": "114-9833586-7633064",
+    "items": [
+     {
+      "desc": "Muso Wood Acacia Salad Servers, 10-inch, Set of 2 | Wooden Salad Tongs for Serving Salad Mixes",
+      "qty": "1",
+      "amount": "9.49",
+      "unit_price": "9.49"
+     },
+     {
+      "desc": "The Pasta Queen: A Just Gorgeous Cookbook: 100+ Recipes and Stories, Munno, Nadia Caterina",
+      "qty": "1",
+      "amount": "15.92",
+      "unit_price": "15.92"
+     },
+     {
+      "desc": "Snoop Dogg Presents Goon with the Spoon: A Cookbook, Dogg, Snoop",
+      "qty": "1",
+      "amount": "13.04",
+      "unit_price": "13.04"
+     },
+     {
+      "desc": "Aertyzeen Portable Charcuterie Board with Lid, Cheese, Veggie & Snack Tray | bamboo board, clear locking lid, reversible prep side, built-in handle, picnics, potlucks, road trips",
+      "qty": "1",
+      "amount": "23.74",
+      "unit_price": "23.74"
+     },
+     {
+      "desc": "Martha Stewart's Slow Cooker: 110 Recipes for Flavorful, Foolproof Dishes (Including Desserts!), Plus Test-Kitchen Tips and Strategies: A Cookbook, Editors of Martha Stewart Living",
+      "qty": "1",
+      "amount": "20.46",
+      "unit_price": "20.46"
+     },
+     {
+      "desc": "Magnolia Table, Gaines, Joanna",
+      "qty": "1",
+      "amount": "25.89",
+      "unit_price": "25.89"
+     }
+    ],
+    "adjustments": [],
+    "is_order_summary": false,
+    "tax": "9.08",
+    "tax_line": "Sales Tax: $9.08",
+    "total_before_tax": "108.54",
+    "total": "117.62"
+   },
+   "delayMs": 60
+  },
+  {
+   "page": 2,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "",
+    "order_number": "",
+    "items": [
+     {
+      "desc": "LUNCIA Insulated Single Decker Casserole Carrier, Lasagna Lugger Tote Keeps Food Hot or Cold, Thermal Lunch Bag for Potluck Parties, Picnic and Cookouts, Fits 9\" x 13\" Baking Dish, Pure Green",
+      "qty": "1",
+      "amount": "17.99",
+      "unit_price": "17.99"
+     },
+     {
+      "desc": "9 Pcs Christmas Baking Gifts Set Xmas Kitchen Utensil Bulk | Kitchen Gifts with Red Oven Mitt, Silicone Spatula, Steel Whisk, Colander, Spoons, DIY Christmas Gift for Neighbor Hostess",
+      "qty": "1",
+      "amount": "17.99",
+      "unit_price": "17.99"
+     },
+     {
+      "desc": "BIGIVACA 6-Pack Christmas Gift Bags with Strings & Tags, 44 x 36 inches | 2 green, 2 red & 2 white, for bulky & odd-shaped presents, sturdy, tear-resistant, opaque, odor-free, reusable, waterproof",
+      "qty": "3",
+      "amount": "50.97",
+      "unit_price": "16.99"
+     },
+     {
+      "desc": "WNAGT Chop It Like It's Hot Cutting Board Chopping Board Gift Kitchen Decor | Funny Decorative Bamboo Chopping Board Kitchen Cooking Baking Gifts for Men Women Family Friends Neighbors",
+      "qty": "1",
+      "amount": "16.99",
+      "unit_price": "16.99"
+     },
+     {
+      "desc": "Funwares Cupa Joe Coffee Mug, 20 oz Diner-Style Glass Pot, Spill-Proof Lid | Borosilicate Glass, Hot & Cold Safe, Fi",
+      "qty": "1",
+      "amount": "19.72",
+      "unit_price": "19.72"
+     }
+    ],
+    "adjustments": [],
+    "is_order_summary": false,
+    "tax": "8.70",
+    "tax_line": "Sales Tax: $3.02; Sales Tax: $5.68",
+    "total_before_tax": "67.96",
+    "total": "73.64"
+   },
+   "delayMs": 5
+  },
+  {
+   "page": 3,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "",
+    "order_number": "",
+    "items": [
+     {
+      "desc": "ts Most Car Cup Holders, Viral Gag Gift for Coffee Lovers, Dads & the Office",
+      "qty": "",
+      "amount": "",
+      "unit_price": "",
+      "continues_previous": true
+     },
+     {
+      "desc": "The Original Salbree Microwave Popcorn Popper, Silicone Popcorn Maker, Collapsible Microwavable Bowl - Hot Air Popper - No Oil Required - The Most Colors Available (Green)",
+      "qty": "1",
+      "amount": "16.14",
+      "unit_price": "16.14"
+     },
+     {
+      "desc": "Fat Skimmer Spoon, Alternative to Fatsoff Soup Scoop Fat Skimmer | 304 Stainless Steel, Dishwasher Safe, Fat Separator Ladle for Cooking, Soups, Broths, and Stews",
+      "qty": "1",
+      "amount": "24.99",
+      "unit_price": "24.99"
+     },
+     {
+      "desc": "The Meat Teacher Cookbook: The Ultimate Backyard BBQ Guide for an A+ in Pitmastery _ A Cookbook from TikTok Sensation Matt Groark, Groark, Matt",
+      "qty": "1",
+      "amount": "21.60",
+      "unit_price": "21.60"
+     }
+    ],
+    "adjustments": [],
+    "is_order_summary": false,
+    "tax": "5.09",
+    "tax_line": "Sales Tax: $3.00; Sales Tax: $2.09",
+    "total_before_tax": "24.99",
+    "total": "27.08"
+   },
+   "delayMs": 30
+  },
+  {
+   "page": 4,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "",
+    "order_number": "",
+    "items": [
+     {
+      "desc": "The Ultimate Mason Jar Salad Cookbook: 120 Salad Recipes to Prep Grab-and-Go Lunches, Eat Healthy on a Budget and Make a Week of Fresh Meals in Under an Hour + 20 Dressing Recipes & Prep Plan, Stephenson, Tara",
+      "qty": "1",
+      "amount": "18.99",
+      "unit_price": "18.99"
+     },
+     {
+      "desc": "THE SLOW COOKER SOUP LOVER'S COOKBOOK: Comforting Dump-and-Go Recipes for Every Season | Simple Ingredients, Delicious Results, Boardman, Natalie",
+      "qty": "1",
+      "amount": "21.97",
+      "unit_price": "21.97"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "0.00",
+      "kind": "shipping"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "28.11",
+    "tax_line": "Estimated tax to be collected: USD 28.11",
+    "total_before_tax": "335.89",
+    "total": ""
+   },
+   "delayMs": 10
+  },
+  {
+   "page": 5,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-08",
+    "order_number": "114-5338886-3130663",
+    "items": [
+     {
+      "desc": "Rub Some Fun - Championship BBQ Seasoning Gift Pack",
+      "qty": "1",
+      "amount": "25.95",
+      "unit_price": "25.95"
+     },
+     {
+      "desc": "KEOUKE Vegetable Chopper Cube Container, Three Blades, French Fry Cutter | Safe Blade Swap, Catch Container, Food-grade Stainless Steel Blade, Compact Storage, For Onion, Potato, Cucumber & Tomato",
+      "qty": "1",
+      "amount": "25.99",
+      "unit_price": "25.99"
+     },
+     {
+      "desc": "Taste of Home What Can I Bring?: 360+ Crowd-Pleasing Recipes for Parties, Picnics, Potlucks, and Every Gathering (Taste of Home Entertaining & Potluck), Taste of Home",
+      "qty": "1",
+      "amount": "11.42",
+      "unit_price": "11.42"
+     },
+     {
+      "desc": "Beautiful Boards: 50 Amazing Snack Boards for Any Occasion, Brown, Maegan",
+      "qty": "1",
+      "amount": "13.13",
+      "unit_price": "13.13"
+     },
+     {
+      "desc": "100 Cookies: The Baking Book for Every Kitchen, with Classic Cookies, Novel Treats, Brownies, Bars, and More (100 Baking Recipes for Every Kitchen), Kieffer, Sarah",
+      "qty": "1",
+      "amount": "30.00",
+      "unit_price": "30.00"
+     },
+     {
+      "desc": "Salsa Daddy: A Cookbook: Dip Your Way into Mexican Cooking, Martínez, Rick",
+      "qty": "1",
+      "amount": "12.21",
+      "unit_price": "12.21"
+     },
+     {
+      "desc": "5.3Qt Stainless Steel Salad Spinner, Quick Dry & Stop | Stop Button & Drain Hole, Non-Slip Base, Vegetable Spinner Dryer, Dishwasher Safe For Kitchen",
+      "qty": "1",
+      "amount": "26.51",
+      "unit_price": "26.51"
+     },
+     {
+      "desc": "The Complete Salad Cookbook: A Fresh Guide to 200+ Vibrant Dishes Using Greens, Vegetables, Grains, Proteins, and More (The Complete ATK Cookbook Series), America's Test Kitchen",
+      "qty": "1",
+      "amount": "19.93",
+      "unit_price": "19.93"
+     }
+    ],
+    "adjustments": [],
+    "is_order_summary": false,
+    "tax": "",
+    "tax_line": "",
+    "total_before_tax": "",
+    "total": ""
+   },
+   "delayMs": 50
+  },
+  {
+   "page": 6,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "",
+    "order_number": "",
+    "items": [],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "1.99",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Free Shipping",
+      "amount": "-1.99",
+      "kind": "shipping"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "11.66",
+    "tax_line": "Estimated tax to be collected: USD 11.66",
+    "total_before_tax": "165.14",
+    "total": "176.80"
+   },
+   "delayMs": 5
+  },
+  {
+   "page": 7,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-08",
+    "order_number": "114-2378113-4418654",
+    "items": [
+     {
+      "desc": "Meanplan 31 Pcs/6 Set Christmas Teacher Baking Gifts Kitchen Utensil Bulk | Teacher Christmas Kitchen Gifts, Christmas Pot Holders Spatulas Spoons Pine Branch Tags Set Xmas Kitchen Supplies Gifts",
+      "qty": "3",
+      "amount": "107.85",
+      "unit_price": "35.95"
+     },
+     {
+      "desc": "Monkey Business Farfalloni-Shaped Pot Holders - Mini Silicone Pinch Mitts | Fun Silicone Pot Gripper & Kitchen Gadget | Quirky Pasta-Inspired Kitchen Gadgets Collection",
+      "qty": "1",
+      "amount": "16.05",
+      "unit_price": "16.05"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "0.00",
+      "kind": "shipping"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "10.37",
+    "tax_line": "Estimated tax to be collected: USD 10.37",
+    "total_before_tax": "123.90",
+    "total": "134.27"
+   },
+   "delayMs": 40
+  },
+  {
+   "page": 8,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-08",
+    "order_number": "114-0131866-7718611",
+    "items": [
+     {
+      "desc": "Crock-Pot Portable Electric Lunch Box, Food Warmer, Moonshine Green, 20 oz | Portable 20-Oz. Food Warmer, Keeps Food Warm, Tight-Sealing Lid, Detachable Cord",
+      "qty": "1",
+      "amount": "46.09",
+      "unit_price": "46.09"
+     },
+     {
+      "desc": "The Perfect Loaf: The Craft and Science of Sourdough Breads, Sweets, and More: A Baking Book, Leo, Maurizio",
+      "qty": "1",
+      "amount": "14.30",
+      "unit_price": "14.30"
+     },
+     {
+      "desc": "Sourdough Starter Jar Kit, 24 Oz Wide Mouth Glass, Thermometer, KneadAce | Easy-to-Clean;Feeding Band;Spatula Scraper Brush;Cloth Cover;Metal Lid;Graduated Markings;Sourdough Jar;Sour Dough Container",
+      "qty": "1",
+      "amount": "20.88",
+      "unit_price": "20.88"
+     },
+     {
+      "desc": "The Christmas Movie Cookbook: Recipes from Your Favorite Holiday Films, Rutland, Julia",
+      "qty": "1",
+      "amount": "21.43",
+      "unit_price": "21.43"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "1.00",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Free Shipping",
+      "amount": "-1.00",
+      "kind": "shipping"
+     }
+    ],
+    "is_order_summary": false,
+    "tax": "8.60",
+    "tax_line": "Sales Tax: $8.60",
+    "total_before_tax": "102.70",
+    "total": "111.30"
+   },
+   "delayMs": 20
+  },
+  {
+   "page": 9,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "",
+    "order_number": "",
+    "items": [],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "1.00",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Free Shipping",
+      "amount": "-1.00",
+      "kind": "shipping"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "8.60",
+    "tax_line": "Estimated tax to be collected: USD 8.60",
+    "total_before_tax": "102.70",
+    "total": "111.30"
+   },
+   "delayMs": 1
+  }
+ ],
+ "expected": {
+  "rows": 30,
+  "units": 34,
+  "orders": [
+   {
+    "order_number": "114-9833586-7633064",
+    "pages": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "lines": 16,
+    "units": 18,
+    "items": "335.89",
+    "tax": "28.11",
+    "total": "364.00"
+   },
+   {
+    "order_number": "114-5338886-3130663",
+    "pages": [
+     5,
+     6
+    ],
+    "lines": 8,
+    "units": 8,
+    "items": "165.14",
+    "tax": "11.66",
+    "total": "176.80"
+   },
+   {
+    "order_number": "114-2378113-4418654",
+    "pages": [
+     7
+    ],
+    "lines": 2,
+    "units": 4,
+    "items": "123.90",
+    "tax": "10.37",
+    "total": "134.27"
+   },
+   {
+    "order_number": "114-0131866-7718611",
+    "pages": [
+     8,
+     9
+    ],
+    "lines": 4,
+    "units": 4,
+    "items": "102.70",
+    "tax": "8.60",
+    "total": "111.30"
+   }
+  ],
+  "items": "727.63",
+  "tax_printed": "58.74",
+  "tax_deducted": "0.00",
+  "reimbursable": "727.63",
+  "grand_total": "786.37",
+  "before_fix": {
+   "rows": 31,
+   "subtotal": "693.65",
+   "tax": "8.60",
+   "reimbursable": "685.05"
+  }
+ }
+}

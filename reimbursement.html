@@ -535,12 +535,12 @@
   }) : null;
 
   function pageReader() {
-    return PR.makePageReader({
-      api: function (blob, unit) { return PR.extractViaApi(blob, unit); },
+    // Tall phone screenshots are read in tiles inside one unit (PR.tileImage).
+    return PR.makePageReader(PR.browserReaderConfig({
       fromApi: extractionFromClaude,
       ocr: typeof Tesseract === 'undefined' ? null : tesseractPage,
       cache: PR.objectCache(STATE.ocrCache)
-    });
+    }));
   }
 
   function releasePass() {
@@ -634,7 +634,11 @@
         if (!taxFromItems && amount) taxFromItems = amount;
         return;
       }
-      kept.push({ desc: desc, qty: qty, amount: amount });
+      var row = { desc: desc, qty: qty, amount: amount };
+      if (it.unit_price != null && String(it.unit_price).trim() !== '') row.unit_price = String(it.unit_price);
+      if (it.of_qty != null) row.of_qty = it.of_qty;
+      if (it.continues_previous) row.continues_previous = true;
+      kept.push(row);
     });
     return { items: kept, taxFromItems: taxFromItems };
   }
@@ -646,14 +650,23 @@
     return '';
   }
 
+  // API reply -> extraction. PR.normalizeApiData strips "2 of:", fills a
+  // missing amount from unit_price x qty and carries the order-summary
+  // fields (adjustments, is_order_summary, total_before_tax).
   function extractionFromClaude(data) {
-    var pulled = splitTaxFromItems(Array.isArray(data.items) ? data.items : []);
+    var n = PR.normalizeApiData(data);
+    var pulled = splitTaxFromItems(n.items);
     return {
       source: 'claude',
-      vendor: sanitizeVendor(data.vendor || ''),
-      date: data.date ? (normalizeDate(data.date) || data.date) : '',
+      vendor: sanitizeVendor(n.vendor || ''),
+      date: n.date ? (normalizeDate(n.date) || n.date) : '',
       items: pulled.items,
+      adjustments: n.adjustments,
+      is_order_summary: n.is_order_summary,
+      total_before_tax: n.total_before_tax,
+      order_number: n.order_number,
       tax: labeledTaxAmount(data.tax, data.tax_line, pulled.taxFromItems),
+      tax_line: n.tax_line,
       total: data.total == null ? '' : String(data.total).replace(/^\$/, '').trim()
     };
   }
@@ -666,17 +679,25 @@
     delete STATE.values['_ocr_source'];
     delete STATE.values['_ocr_total_warnings'];
     delete STATE.values['_ocr_total_warnings_hidden'];
+    delete STATE.values['_ocr_tax_notes'];
+    delete STATE.values['_ocr_tax_count_note'];
   }
 
   // Merge results from all files: store name and date from the first file
-  // that has them, line items from every page. Each uploaded file is one
-  // receipt: its tax counts once (last page that shows one), and separate
-  // files' taxes are added up.
+  // that has them, line items (+ discount / shipping rows) from every page.
+  // Each uploaded file is one receipt: its tax counts once (the order
+  // summary's, else the last page that shows one) and is only deducted when
+  // the amounts include it; separate files' deducted taxes are added up.
+  // A file that prints Amazon order numbers is split per order instead:
+  // each order's tax counts once and is decided on its own.
   function applyExtractions(entries) {
     clearOcrValues();
     var merged = FP.mergeExtractionsByFile(entries);
     var warnings = FP.totalMismatchWarnings(merged.receipts);
     if (warnings.length) STATE.values['_ocr_total_warnings'] = warnings;
+    var taxNotes = FP.taxNotDeductedNotes(merged.receipts);
+    if (taxNotes.length) STATE.values['_ocr_tax_notes'] = taxNotes;
+    if (merged.usesOrderNumbers) STATE.values['_ocr_tax_count_note'] = FP.taxCountNote(merged.receipts);
     if (merged.vendor) {
       STATE.values['rr-vendor'] = merged.vendor;
       STATE.values['_ocr_rr-vendor'] = true;
@@ -980,6 +1001,7 @@
       (STATE.values['rr-tax'] ? ' value="' + STATE.values['rr-tax'] + '"' : '') + ' /></div>' +
       '<div class="tax-note">Tax counted once per receipt.</div>' +
       '<div class="totals-row"><label>Reimbursable</label><span class="totals-value">$<span class="total-val">0.00</span></span></div>';
+    appendTaxNotes(totals);
     box.appendChild(totals);
     appendTotalCheck(box);
     area.appendChild(box);
@@ -991,6 +1013,21 @@
       });
       recalcTotals(box);
     }, 0);
+  }
+
+  // Grey "tax is printed but not deducted" notes, under "Tax counted once".
+  function appendTaxNotes(totals) {
+    var notes = STATE.values['_ocr_tax_notes'];
+    var anchor = totals.querySelector('.tax-note');
+    // "Tax counted once per order (4 orders)." when order numbers were read
+    if (anchor && STATE.values['_ocr_tax_count_note']) anchor.textContent = STATE.values['_ocr_tax_count_note'];
+    if (!notes || !notes.length || !anchor) return;
+    notes.slice().reverse().forEach(function (text) {
+      var d = document.createElement('div');
+      d.className = 'tax-note tax-note-muted';
+      d.textContent = text;
+      anchor.parentNode.insertBefore(d, anchor.nextSibling);
+    });
   }
 
   // Printed total vs items, per uploaded file, from the values that were read.

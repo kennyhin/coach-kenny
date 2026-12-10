@@ -351,18 +351,360 @@
     return c == null || c === 0 ? null : c;
   }
 
+  // Amazon prints "2 of: Cones"; the quantity is kept in qty, so drop it.
+  function stripQtyPrefix(desc) {
+    return String(desc == null ? '' : desc).replace(/^\s*\d+\s*of\s*:\s*/i, '').trim();
+  }
+
+  // Line total in cents for an extracted row: amount, else total, else
+  // unit_price x qty (phone screenshots print only the unit price + "Qty: n").
+  function extractedLineCents(it) {
+    if (!it) return null;
+    var c = toCents(it.amount);
+    if (c == null) c = toCents(it.total);
+    if (c == null) {
+      var up = parseMoney(it.unit_price);
+      if (up != null) c = roundCents(up * qtyOf(it) * 100);
+    }
+    return c;
+  }
+
+  var SHIPPING_RE = /\b(shipping|delivery|handling|freight)\b/i;
+  function adjustmentKind(adj) {
+    var desc = String((adj && adj.desc) || '');
+    if (SHIPPING_RE.test(desc)) return 'shipping';
+    var k = String((adj && adj.kind) || '').toLowerCase();
+    return k === 'discount' || k === 'shipping' || k === 'fee' ? k : 'other';
+  }
+
+  // Adjustments -> form rows. Every non-shipping line is its own signed row
+  // (qty 1); shipping lines (charge + "Free Shipping") are netted into ONE
+  // "Shipping & handling" row, left out when they cancel to 0.00.
+  function adjustmentRows(adjustments) {
+    var rows = [], shipCents = 0, shipAt = -1;
+    (adjustments || []).forEach(function (a) {
+      if (!a) return;
+      var c = toCents(a.amount);
+      if (c == null || c === 0) return;
+      var kind = adjustmentKind(a);
+      if (kind === 'shipping') {
+        if (shipAt < 0) shipAt = rows.length;
+        shipCents += c;
+        return;
+      }
+      rows.push({ desc: String(a.desc || '').trim() || 'Adjustment', qty: '1', amount: formatCents(c), adjustment: kind, cents: c });
+    });
+    if (shipCents !== 0) {
+      rows.splice(shipAt, 0, { desc: 'Shipping & handling', qty: '1', amount: formatCents(shipCents), adjustment: 'shipping', cents: shipCents });
+    }
+    return rows;
+  }
+
+  function isSummaryPage(r) {
+    return !!r && (r.is_order_summary === true || r.is_order_summary === 'true');
+  }
+
+  // Amazon order number printed on a page ("114-9833586-7633064"), or ''.
+  var ORDER_RE = /\b\d{3}-\d{7}-\d{7}\b/;
+  function orderNumberOf(r) {
+    var m = String((r && r.order_number) || '').match(ORDER_RE);
+    return m ? m[0] : '';
+  }
+
+  var QTY_PREFIX_RE = /^\s*(\d+)\s*of\s*:\s*/i;
+
+  // Summary labels that some replies put in items[] ("Promos & discounts
+  // 0.00", "Shipping & handling 4.99"): never product rows.
+  var LABEL_ROW_RE = /^\s*(promos?(\s*(&|and)\s*discounts?)?|discounts?|promotions?\s+applied|(free\s+)?shipping(\s*(&|and)\s*handling)?|handling|delivery(\s+fee)?|item\(?s\)?\s+subtotal|subtotal|total\s+before\s+tax|(estimated\s+)?(sales\s+)?tax(\s+to\s+be\s+collected)?|grand\s+total|order\s+total|total(\s+for\s+this\s+shipment)?)\s*:?\s*$/i;
+  function labelRowKind(desc) {
+    var s = String(desc || '');
+    if (!LABEL_ROW_RE.test(s)) return null;
+    if (/promo|discount/i.test(s)) return 'discount';
+    if (SHIPPING_RE.test(s)) return 'shipping';
+    return 'drop';                                   // subtotal / tax / total
+  }
+
+  function copyRow(it) {
+    var row = {};
+    for (var k in it) if (Object.prototype.hasOwnProperty.call(it, k)) row[k] = it[k];
+    return row;
+  }
+
+  // One extracted item -> form row: "N of:" stripped (qty from it when
+  // missing), amount = qty x unit_price when only the unit price was read or
+  // the amount read is just the unit price of a qty > 1 line.
+  function itemRow(it) {
+    var row = copyRow(it);
+    var desc = String(row.desc == null ? '' : row.desc);
+    var m = desc.match(QTY_PREFIX_RE);
+    var prefixed = !!m || row.of_qty != null;
+    if (m) {
+      if (isBlank(row.qty)) row.qty = m[1];
+      desc = desc.replace(QTY_PREFIX_RE, '');
+    }
+    if (row.desc != null || m) row.desc = desc.trim();
+    var q = qtyOf(row);
+    var up = parseMoney(row.unit_price);
+    var amt = toCents(row.amount);
+    if (up != null) {
+      var line = roundCents(up * q * 100);
+      if (amt == null) row.amount = formatCents(line);
+      else if (q > 1 && amt === roundCents(up * 100) && line !== amt) row.amount = formatCents(line);
+    } else if (amt == null && !isBlank(row.total)) {
+      var t = toCents(row.total);
+      if (t != null) row.amount = formatCents(t);
+    }
+    var flagged = row.continues_previous === true || row.continues_previous === 'true';
+    delete row.of_qty;
+    delete row.continues_previous;
+    return { row: row, prefixed: prefixed, flagged: flagged };
+  }
+
+  // A page's items in page order, with page-break fragments appended to the
+  // previous item (across the page boundary). A fragment is a row flagged
+  // continues_previous, or the FIRST item of a page (not the file's first
+  // page) with no amount, no unit price and no "N of:" prefix.
+  // pages: [{ r, n }] in page order. Returns per page { items, adjustments }.
+  function pageRows(pages) {
+    var prev = null;
+    return pages.map(function (p, pi) {
+      var items = [], extraAdj = [];
+      (p.r.items || []).forEach(function (it, ii) {
+        if (!it) return;
+        var x = itemRow(it);
+        var row = x.row;
+        var kind = labelRowKind(row.desc);
+        if (kind) {
+          if (kind !== 'drop') extraAdj.push({ desc: row.desc, amount: row.amount, kind: kind });
+          return;
+        }
+        var noMoney = isBlank(row.amount) && isBlank(row.unit_price);
+        var fragment = pi > 0 && prev && noMoney &&
+          (x.flagged || (ii === 0 && !x.prefixed));
+        if (fragment) {
+          var tail = String(row.desc || '').replace(/\s+/g, ' ').trim();
+          if (tail) prev.desc = String(prev.desc || '').replace(/\s+$/, '') + ' ' + tail;
+          return;
+        }
+        items.push(row);
+        prev = row;
+      });
+      return { items: items, adjustments: (p.r.adjustments || []).concat(extraAdj) };
+    });
+  }
+
+  var near = function (a, b) { return Math.abs(a - b) <= 1; };
+
+  // Decide one order / receipt: sum its rows, then how much tax to deduct.
+  //  TB printed and rows = TB -> pre-tax, deduct 0
+  //  else G printed: G = rows + T -> pre-tax (0); G = rows, T > 0 -> deduct T
+  //  otherwise deduct T (old behaviour).
+  // mismatch: TB printed and rows != TB; no TB: G printed and fits none of
+  // rows + T, rows, rows - T.
+  function decideGroup(g, items, adjustments) {
+    var rows = [], sum = 0, count = 0;
+    items.forEach(function (row) {
+      var c = toCents(row.amount);
+      if (c != null) { sum += c; count++; }
+      rows.push(row);
+    });
+    adjustmentRows(adjustments).forEach(function (row) {
+      sum += row.cents; count++;
+      delete row.cents;
+      rows.push(row);
+    });
+    g.rows = rows;
+    g.itemsCents = sum;
+    g.itemCount = count;
+    var G = g.printedTotalCents, B = g.totalBeforeTaxCents, T = g.taxCents || 0;
+    g.taxMode = 'unknown';
+    g.deductTaxCents = T;
+    if (count) {
+      if (B != null && near(sum, B)) { g.taxMode = 'pre-tax'; g.deductTaxCents = 0; }
+      else if (G != null) {
+        if (near(G, sum + T)) { g.taxMode = 'pre-tax'; g.deductTaxCents = 0; }
+        else if (T > 0 && near(G, sum)) g.taxMode = 'included';
+      }
+    }
+    g.mismatch = false;
+    if (count) {
+      if (B != null) g.mismatch = !near(sum, B);
+      else if (G != null) g.mismatch = !(near(G, sum + T) || near(G, sum) || near(G, sum - T));
+    }
+    g.notDeductedTaxCents = T > 0 && !g.deductTaxCents ? T : 0;
+    return g;
+  }
+
+  function lastShownIn(pages, field) {
+    var v = null;
+    pages.forEach(function (r) { var c = shownCents(r[field]); if (c != null) v = c; });
+    return v;
+  }
+
+  // Old rule (no order numbers in the file): the order summary page wins,
+  // else the last page that shows a tax / total; adjustments from the
+  // summary, else from every page.
+  function finishFileGroup(g, list) {
+    var pages = list.map(function (x) { return x.r; });
+    var summaryAt = -1;
+    pages.forEach(function (r, i) { if (isSummaryPage(r)) summaryAt = i; });
+    var items = [], adjustments = [];
+    list.forEach(function (x) { items = items.concat(x.rows.items); });
+    if (summaryAt >= 0) {
+      var s = pages[summaryAt];
+      g.taxCents = shownCents(s.tax);
+      g.printedTotalCents = shownCents(s.total);
+      if (g.printedTotalCents == null) g.printedTotalCents = lastShownIn(pages, 'total');
+      g.totalBeforeTaxCents = shownCents(s.total_before_tax);
+      adjustments = list[summaryAt].rows.adjustments;
+    } else {
+      g.taxCents = lastShownIn(pages, 'tax');
+      g.printedTotalCents = lastShownIn(pages, 'total');
+      g.totalBeforeTaxCents = lastShownIn(pages, 'total_before_tax');
+      list.forEach(function (x) { adjustments = adjustments.concat(x.rows.adjustments); });
+    }
+    g.hasOrderSummary = summaryAt >= 0;
+    return decideGroup(g, items, adjustments);
+  }
+
+  // Order rule: tax = the order's last summary page, else the SUM of its
+  // pages' taxes (separate shipments; a page repeating the same tax + total
+  // as an earlier page counts once). Totals from the summary page(s) (last
+  // shown), else the last page that shows one.
+  function finishOrderGroup(g, list) {
+    var pages = list.map(function (x) { return x.r; });
+    var summaries = [], summaryIdx = [];
+    pages.forEach(function (r, i) { if (isSummaryPage(r)) { summaries.push(r); summaryIdx.push(i); } });
+    var items = [], adjustments = [];
+    list.forEach(function (x) { items = items.concat(x.rows.items); });
+    if (summaries.length) {
+      var s = summaries[summaries.length - 1];
+      g.taxCents = shownCents(s.tax);
+      g.totalBeforeTaxCents = lastShownIn(summaries, 'total_before_tax');
+      g.printedTotalCents = lastShownIn(summaries, 'total');
+      adjustments = list[summaryIdx[summaryIdx.length - 1]].rows.adjustments;
+    } else {
+      var seen = {}, tax = 0, any = false;
+      pages.forEach(function (r) {
+        var c = shownCents(r.tax);
+        if (c == null) return;
+        var tot = shownCents(r.total);
+        var sig = tot == null ? null : c + '|' + tot + '|' + shownCents(r.total_before_tax);
+        if (sig && seen[sig]) return;
+        if (sig) seen[sig] = true;
+        tax += c; any = true;
+      });
+      g.taxCents = any ? tax : null;
+      g.totalBeforeTaxCents = lastShownIn(pages, 'total_before_tax');
+      g.printedTotalCents = lastShownIn(pages, 'total');
+      list.forEach(function (x) { adjustments = adjustments.concat(x.rows.adjustments); });
+    }
+    g.hasOrderSummary = summaries.length > 0;
+    return decideGroup(g, items, adjustments);
+  }
+
+  // One uploaded file -> its rows and numbers (see mergeExtractionsByFile).
+  function finishReceipt(rec) {
+    var list = rec.pages.map(function (p, i) { return { r: p.r, n: p.n, i: i }; });
+    list.sort(function (a, b) {
+      if (a.n != null && b.n != null && a.n !== b.n) return a.n - b.n;
+      return a.i - b.i;
+    });
+    var rowsByPage = pageRows(list);
+    list.forEach(function (x, i) { x.rows = rowsByPage[i]; });
+
+    var usesOrders = list.some(function (x) { return !!orderNumberOf(x.r); });
+    var groups = [];
+    if (usesOrders) {
+      var current = '', byOrder = {};
+      list.forEach(function (x) {
+        var num = orderNumberOf(x.r);
+        if (num) current = num;
+        var g = byOrder['o' + current];
+        if (!g) { g = byOrder['o' + current] = { orderNumber: current, list: [] }; groups.push(g); }
+        g.list.push(x);
+      });
+      groups.forEach(function (g) {
+        g.pageNumbers = g.list.map(function (x) { return x.n; });
+        finishOrderGroup(g, g.list);
+        delete g.list;
+      });
+    } else {
+      var only = { orderNumber: '', pageNumbers: list.map(function (x) { return x.n; }) };
+      finishFileGroup(only, list);
+      groups.push(only);
+    }
+
+    var rows = [], sum = 0, count = 0, deduct = 0, notDeducted = 0;
+    var tax = null, total = null, before = null, mismatch = false, modes = {};
+    var add = function (acc, v) { return v == null ? acc : (acc || 0) + v; };
+    groups.forEach(function (g) {
+      g.rows.forEach(function (r) { rows.push(r); });
+      sum += g.itemsCents; count += g.itemCount;
+      deduct += g.deductTaxCents || 0;
+      notDeducted += g.notDeductedTaxCents || 0;
+      tax = add(tax, g.taxCents);
+      total = add(total, g.printedTotalCents);
+      before = add(before, g.totalBeforeTaxCents);
+      if (g.mismatch) mismatch = true;
+      modes[g.taxMode] = true;
+    });
+    groups.forEach(function (g) { delete g.rows; });
+    var modeList = Object.keys(modes);
+    rec.rows = rows;
+    rec.itemsCents = sum;
+    rec.itemCount = count;
+    rec.taxCents = tax;
+    rec.printedTotalCents = total;
+    rec.totalBeforeTaxCents = before;
+    rec.deductTaxCents = deduct;
+    rec.notDeductedTaxCents = notDeducted;
+    rec.taxMode = modeList.length === 1 ? modeList[0] : 'mixed';
+    rec.mismatch = mismatch;
+    rec.hasOrderSummary = groups.some(function (g) { return g.hasOrderSummary; });
+    rec.usesOrderNumbers = usesOrders;
+    rec.orders = groups;
+    delete rec.pages;
+    return rec;
+  }
+
   // Reimbursement merge, one receipt per uploaded FILE.
-  // pageResults: [{ value, fileIndex, fileName, pageNumber }] in page order
-  // (CKPageReader.mergePassByFile). A plain extraction (no `value`) is treated
-  // as its own one-page file, so older callers still work.
-  //  - vendor / date: first page that has them; items: every page, in order.
-  //  - tax: each file counts ONCE: the tax on the last page of that file that
-  //    shows one (blank / 0.00 = not shown). Separate files are added up.
-  //  - total: same rule (last printed total per file), added up across files.
-  //  - receipts[]: per-file numbers, with `mismatch` when the printed total
-  //    matches neither items, items - tax nor items + tax (1 cent tolerance).
+  // pageResults: [{ value, fileIndex, fileName, pageNumber }]
+  // (CKPageReader.mergePassByFile). Pages are put in page-number order per
+  // file, whatever order they finished in. A plain extraction (no `value`)
+  // is treated as its own one-page file, so older callers still work.
+  //  - vendor / date: first page that has them.
+  //  - items: every page, in order. "N of:" stripped (qty from it when
+  //    missing); amount = unit_price x qty when only the unit price was read
+  //    or the amount read equals the unit price of a qty > 1 line. A
+  //    page-break fragment (continues_previous, or a page's first item with
+  //    no money and no "N of:") is appended to the previous item, not a row.
+  //    Summary labels read as items ("Promos & discounts 0.00") are not rows.
+  //  - ORDER NUMBERS: when any page of the file prints one (order_number),
+  //    the file is split into orders (a page without one belongs to the
+  //    previous page's order). Per order: tax = its last order-summary
+  //    page's, else the sum of its pages' taxes (one per shipment); total /
+  //    total before tax from its summary page; adjustments from its summary
+  //    page, else every page. The file's tax = the orders' taxes added up.
+  //  - No order number anywhere (old rule): if a page has is_order_summary,
+  //    the file's tax, totals and adjustments come from the LAST such page;
+  //    otherwise the last page that shows a tax / total (blank / 0.00 = not
+  //    shown) and every page's adjustments.
+  //  - adjustments become signed rows after their order's / file's items
+  //    (discounts negative); shipping lines are netted into one row, none
+  //    if 0.00.
+  //  - tax deducted, decided per order (per file in the old rule):
+  //    printed total before tax = rows -> amounts are pre-tax, deduct 0;
+  //    printed total = rows + tax -> pre-tax, deduct 0;
+  //    printed total = rows (and tax > 0) -> tax included, deduct it;
+  //    nothing printed / nothing matches -> deduct it (old behaviour).
+  //    out.tax = deducted taxes added up (the form's tax box);
+  //    out.taxPrinted = the taxes shown on the receipts, added up.
+  //  - receipts[]: per-file numbers; receipts[].orders[] per order (or one
+  //    entry for the whole file), with `mismatch` when the printed numbers
+  //    don't fit the rows (1 cent).
   function mergeExtractionsByFile(pageResults) {
-    var out = { vendor: '', date: '', items: [], tax: '', total: '', vendors: [], receipts: [] };
+    var out = { vendor: '', date: '', items: [], tax: '', taxPrinted: '', taxNotDeducted: '', total: '', vendors: [], receipts: [], orderCount: 0 };
     var byKey = {};
     (pageResults || []).forEach(function (entry, i) {
       if (!entry) return;
@@ -376,49 +718,104 @@
         rec = byKey[key] = {
           fileIndex: wrapped && entry.fileIndex != null ? entry.fileIndex : i,
           fileName: (wrapped && entry.fileName) || '',
-          taxCents: null, printedTotalCents: null, itemsCents: 0, itemCount: 0, mismatch: false
+          pages: []
         };
         out.receipts.push(rec);
       }
-      var v = String(r.vendor || '').trim();
+      var pn = wrapped && entry.pageNumber != null ? Number(entry.pageNumber) : null;
+      rec.pages.push({ r: r, n: isFinite(pn) ? pn : null });
+    });
+    var deducted = 0, printed = 0, hasPrinted = false, totalSum = 0, hasTotal = false, notDeducted = 0;
+    out.receipts.forEach(function (rec) {
+      finishReceipt(rec);
+      rec.rows.forEach(function (row) { out.items.push(row); });
+      if (rec.taxCents != null) { printed += rec.taxCents; hasPrinted = true; }
+      deducted += rec.deductTaxCents || 0;
+      notDeducted += rec.notDeductedTaxCents || 0;
+      if (rec.printedTotalCents != null) { totalSum += rec.printedTotalCents; hasTotal = true; }
+      if (rec.usesOrderNumbers) {
+        out.orderCount += rec.orders.filter(function (g) { return !!g.orderNumber; }).length;
+      }
+    });
+    // vendor / date: first page (in file + page order) that has them
+    var sorted = (pageResults || []).map(function (e, i) {
+      var wrapped = e && typeof e === 'object' && 'value' in e;
+      return { r: wrapped ? e.value : e, f: wrapped && e.fileIndex != null ? e.fileIndex : i, n: wrapped && e.pageNumber != null ? Number(e.pageNumber) : 0, i: i };
+    }).filter(function (x) { return x.r; });
+    sorted.sort(function (a, b) { return a.f - b.f || a.n - b.n || a.i - b.i; });
+    sorted.forEach(function (x) {
+      var v = String(x.r.vendor || '').trim();
       if (v) {
         if (!out.vendor) out.vendor = v;
         if (out.vendors.indexOf(v) === -1) out.vendors.push(v);
       }
-      if (!out.date && r.date) out.date = r.date;
-      (r.items || []).forEach(function (it) {
-        if (!it) return;
-        out.items.push(it);
-        var c = toCents(it.amount != null && !isBlank(it.amount) ? it.amount : it.total);
-        if (c != null) { rec.itemsCents += c; rec.itemCount++; }
-      });
-      var t = shownCents(r.tax);
-      if (t != null) rec.taxCents = t;            // later page wins
-      var tot = shownCents(r.total);
-      if (tot != null) rec.printedTotalCents = tot;
+      if (!out.date && x.r.date) out.date = x.r.date;
     });
-    var taxSum = 0, hasTax = false, totalSum = 0, hasTotal = false;
-    out.receipts.forEach(function (rec) {
-      if (rec.taxCents != null) { taxSum += rec.taxCents; hasTax = true; }
-      if (rec.printedTotalCents != null) { totalSum += rec.printedTotalCents; hasTotal = true; }
-      if (rec.printedTotalCents != null && rec.itemCount) {
-        var p = rec.printedTotalCents, items = rec.itemsCents, tax = rec.taxCents || 0;
-        var near = function (x) { return Math.abs(p - x) <= 1; };
-        rec.mismatch = !(near(items) || near(items - tax) || near(items + tax));
-      }
-    });
-    if (hasTax) out.tax = formatCents(taxSum);
+    if (deducted > 0) out.tax = formatCents(deducted);
+    if (hasPrinted) out.taxPrinted = formatCents(printed);
+    if (notDeducted > 0) out.taxNotDeducted = formatCents(notDeducted);
     if (hasTotal) out.total = formatCents(totalSum);
+    out.usesOrderNumbers = out.orderCount > 0;
     return out;
   }
 
-  // Messages for receipts whose printed total doesn't match their items.
+  function receiptName(r) {
+    return r.fileName || ('File ' + ((r.fileIndex || 0) + 1));
+  }
+
+  function mismatchText(name, g) {
+    var printed = g.totalBeforeTaxCents != null
+      ? 'a total before tax of ' + formatDollarsGrouped(g.totalBeforeTaxCents)
+      : 'a total of ' + formatDollarsGrouped(g.printedTotalCents);
+    return 'Check: ' + name + ' prints ' + printed +
+      ', but its items add up to ' + formatDollarsGrouped(g.itemsCents) + '.';
+  }
+
+  // Messages for receipts (or orders) whose printed total doesn't match
+  // their items. Orders are named by order number.
   function totalMismatchWarnings(receipts) {
-    return (receipts || []).filter(function (r) { return r && r.mismatch; }).map(function (r) {
-      var name = r.fileName || ('File ' + ((r.fileIndex || 0) + 1));
-      return 'Check: ' + name + ' prints a total of ' + formatDollarsGrouped(r.printedTotalCents) +
-        ', but its items add up to ' + formatDollarsGrouped(r.itemsCents) + '.';
+    var out = [];
+    (receipts || []).forEach(function (r) {
+      if (!r || !r.mismatch) return;
+      if (r.usesOrderNumbers && r.orders) {
+        r.orders.forEach(function (g) {
+          if (!g.mismatch) return;
+          out.push(mismatchText(g.orderNumber ? 'order ' + g.orderNumber : receiptName(r), g));
+        });
+      } else {
+        out.push(mismatchText(receiptName(r), r));
+      }
     });
+    return out;
+  }
+
+  // Grey notes for receipts whose tax is printed but NOT deducted because
+  // the item amounts are before tax (per file: its orders' taxes added up).
+  function taxNotDeductedNotes(receipts) {
+    var amount = function (r) {
+      if (r.notDeductedTaxCents != null) return r.notDeductedTaxCents;
+      return r.taxCents > 0 && !r.deductTaxCents ? r.taxCents : 0;
+    };
+    var list = (receipts || []).filter(function (r) { return r && amount(r) > 0; });
+    var many = (receipts || []).length > 1;
+    return list.map(function (r) {
+      var msg = 'Tax ' + formatDollarsGrouped(amount(r)) + ' is on the receipt but not in these amounts, so none is deducted.';
+      return many ? receiptName(r) + ': ' + msg : msg;
+    });
+  }
+
+  // "Tax counted once per receipt." / "Tax counted once per order (4 orders)."
+  function taxCountNote(receipts) {
+    var orders = 0, others = 0;
+    (receipts || []).forEach(function (r) {
+      if (!r) return;
+      if (r.usesOrderNumbers && r.orders) {
+        r.orders.forEach(function (g) { if (g.orderNumber) orders++; else others++; });
+      } else others++;
+    });
+    if (!orders) return 'Tax counted once per receipt.';
+    var s = 'Tax counted once per order (' + plural(orders, 'order') + ')';
+    return s + (others ? ' and once per other receipt.' : '.');
   }
 
   // ── pdf-lib helpers (dependencies passed in) ─────────────────────────────
@@ -544,6 +941,12 @@
     mergeExtractions: mergeExtractions,
     mergeExtractionsByFile: mergeExtractionsByFile,
     totalMismatchWarnings: totalMismatchWarnings,
+    taxNotDeductedNotes: taxNotDeductedNotes,
+    taxCountNote: taxCountNote,
+    orderNumberOf: orderNumberOf,
+    stripQtyPrefix: stripQtyPrefix,
+    extractedLineCents: extractedLineCents,
+    adjustmentRows: adjustmentRows,
     formatDollarsGrouped: formatDollarsGrouped,
     createSheetDoc: createSheetDoc,
     drawFitted: drawFitted,

@@ -1,0 +1,91 @@
+{
+ "_note": "Public sample receipt, rebuilt by hand as the per-page API responses the fixed server should return (extended contract). Product titles only; no names, addresses or account numbers. Any order_number here is FAKE.",
+ "file": "amazon-business-invoice-2018.pdf",
+ "pages": [
+  {
+   "vendor": "Amazon Business",
+   "date": "2018-10-18",
+   "order_number": "111-0000000-0002018",
+   "items": [
+    {
+     "desc": "Fushing 20Pcs Carabiner Badge Reels Retractable ID Card Reels (Green)",
+     "qty": "1",
+     "amount": "16.65",
+     "unit_price": "16.65"
+    },
+    {
+     "desc": "Sanitaire Upright Round Vacuum Cleaner Belt, designed to fit all Sanitaire Uprights where the belt rides in the center of the brushroll, 3 belts in pack",
+     "qty": "1",
+     "amount": "5.20",
+     "unit_price": "5.20"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Promos & discounts",
+     "amount": "0.00",
+     "kind": "discount"
+    },
+    {
+     "desc": "Shipping & handling",
+     "amount": "4.99",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "tax": "2.03",
+   "tax_line": "Tax $2.03",
+   "total_before_tax": "33.83",
+   "total": "35.86"
+  },
+  {
+   "vendor": "Amazon Business",
+   "date": "",
+   "order_number": "",
+   "items": [
+    {
+     "desc": "UpStart Battery 2-Pack Replacement Sanitaire SC5745A Vacuum Dust Cup Filter - Compatible Sanitaire 71738A-4, 62136A Filter",
+     "qty": "1",
+     "amount": "6.99",
+     "unit_price": "6.99"
+    }
+   ],
+   "adjustments": [],
+   "is_order_summary": false,
+   "tax": "2.03",
+   "tax_line": "Tax $ 2.03",
+   "total_before_tax": "",
+   "total": "35.86"
+  }
+ ],
+ "expected": {
+  "rows": [
+   [
+    "Fushing 20Pcs Carabiner Badge Reels Retractable ID Card Reels (Green)",
+    "1",
+    "16.65"
+   ],
+   [
+    "Sanitaire Upright Round Vacuum Cleaner Belt, designed to fit all Sanitaire Uprights where the belt rides in the center of the brushroll, 3 belts in pack",
+    "1",
+    "5.20"
+   ],
+   [
+    "UpStart Battery 2-Pack Replacement Sanitaire SC5745A Vacuum Dust Cup Filter - Compatible Sanitaire 71738A-4, 62136A Filter",
+    "1",
+    "6.99"
+   ],
+   [
+    "Shipping & handling",
+    "1",
+    "4.99"
+   ]
+  ],
+  "items": "33.83",
+  "tax_printed": "2.03",
+  "tax_deducted": "",
+  "tax_not_deducted": "2.03",
+  "reimbursable": "33.83",
+  "total": "35.86"
+ }
+}

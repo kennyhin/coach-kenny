@@ -1,0 +1,46 @@
+{
+ "_note": "Public sample receipt, rebuilt by hand as the per-page API responses the fixed server should return (extended contract). Product titles only; no names, addresses or account numbers. Any order_number here is FAKE.",
+ "file": "amazon-order-summary.pdf",
+ "pages": [
+  {
+   "vendor": "Amazon",
+   "date": "2026-06-26",
+   "order_number": "",
+   "items": [
+    {
+     "desc": "Gilmour 840251-1001 Pro Commercial Hose 3/4 inch x 25 feet, Red",
+     "qty": "1",
+     "amount": "24.99",
+     "unit_price": "24.99"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Shipping & Handling",
+     "amount": "0.00",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "tax": "1.94",
+   "tax_line": "Estimated tax to be collected: $1.94",
+   "total_before_tax": "24.99",
+   "total": "26.93"
+  }
+ ],
+ "expected": {
+  "rows": [
+   [
+    "Gilmour 840251-1001 Pro Commercial Hose 3/4 inch x 25 feet, Red",
+    "1",
+    "24.99"
+   ]
+  ],
+  "items": "24.99",
+  "tax_printed": "1.94",
+  "tax_deducted": "",
+  "tax_not_deducted": "1.94",
+  "reimbursable": "24.99",
+  "total": "26.93"
+ }
+}
