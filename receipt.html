@@ -116,7 +116,8 @@
     animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .ocr-skip { display: none; margin-top: 8px; font-size: 12px; color: #8CC63F; text-decoration: underline; cursor: pointer; background: none; border: none; font-family: inherit; padding: 0; }
+  .ocr-skip { display: none; margin-top: 4px; min-height: 44px; font-size: 13px; color: #8CC63F; text-decoration: underline; cursor: pointer; background: none; border: none; font-family: inherit; padding: 0; text-align: left; }
+  .ocr-status { --pr-accent: #8CC63F; }
 
   /* Items */
   .items-section { display: flex; flex-direction: column; gap: 6px; }
@@ -181,7 +182,7 @@
       <div class="panel-title">Receipt Photo</div>
       <div class="field">
         <label class="snap-area" id="snap-label">
-          <input type="file" id="file-input" accept="image/*,application/pdf" multiple onchange="app && app.onFiles(this)" />
+          <input type="file" id="file-input" accept="image/*,.heic,.heif,application/pdf" multiple onchange="app && app.onFiles(this)" />
           <span class="snap-icon">&#x1F4C4;</span>
           <div class="snap-title">Tap to add receipts, invoices or orders</div>
           <div class="snap-sub">Pick one or more photos or PDFs &mdash; we'll read them and auto-fill the form</div>
@@ -193,7 +194,7 @@
           </label>
           <label class="btn btn-secondary file-btn" id="add-file-btn" style="display:none">
             + Add another file
-            <input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="app && app.onFiles(this)" />
+            <input type="file" accept="image/*,.heic,.heif,application/pdf" multiple style="display:none" onchange="app && app.onFiles(this)" />
           </label>
         </div>
         <div id="file-list" class="file-list" aria-live="polite"></div>
@@ -246,6 +247,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="assets/busy-button.js"></script>
 <script src="assets/form-pages.js"></script>
+<script src="assets/page-reader.js"></script>
 <script>
 (function () {
   'use strict';
@@ -260,7 +262,8 @@
   var STATE = {
     type: null, step: 0, values: {}, ocrRunning: false,
     files: [],          // every uploaded receipt / invoice / order file, in order
-    ocrCache: {},       // fileKey -> parsed OCR result (so re-runs skip files already read)
+    ocrCache: {},       // 'fileKey#pN' -> parsed result per page (re-runs skip pages already read)
+    ocrUnits: null, ocrLast: null, ocrRetryOnly: false,   // last pass (for "Retry failed pages")
     ocrGen: 0,          // bumped to cancel an OCR pass (skip / reset)
     ocrPending: false, ocrBusy: false,
     previewUrl: ''
@@ -377,12 +380,13 @@
   function removeFile(index) {
     var gone = STATE.files[index];
     STATE.files = FP.removeFileAt(STATE.files, index);
-    if (gone) delete STATE.ocrCache[FP.fileKey(gone)];
+    if (gone && window.CKPageReader) CKPageReader.forgetFile(STATE.ocrCache, gone);
     renderFiles();
     scheduleOcr();
   }
 
   function resetFiles() {
+    releasePass();
     STATE.files = [];
     STATE.ocrCache = {};
     STATE.ocrGen += 1;
@@ -470,7 +474,20 @@
   }
 
   // ── OCR ────────────────────────────────────────────────────────────────────
-  function setOcrStatus(mode, text) {
+  // Every uploaded file is split into pages (each PDF page, each photo; HEIC
+  // converted first) and every page is read: the AI reader first, Tesseract
+  // for that page if the AI can't. Up to 3 pages are read at once and the
+  // items are merged back in upload / page order. No page limit.
+  var PR = window.CKPageReader;
+  var statusView = null;
+  function statusUi() {
+    var box = $('ocr-status');
+    if (!statusView && box && PR) statusView = PR.mountStatus(box);
+    return statusView;
+  }
+
+  // progress (optional): { done, inFlight, total, label } while reading pages.
+  function setOcrStatus(mode, text, progress) {
     var box = $('ocr-status');
     var spinner = $('ocr-spinner');
     var skip = $('ocr-skip-btn');
@@ -480,9 +497,14 @@
     box.style.display = 'flex';
     box.classList.toggle('err', mode === 'error');
     spinner.style.display = mode === 'running' ? 'block' : 'none';
-    $('ocr-status-text').textContent = text || '';
+    var ui = statusUi();
+    if (ui && progress) ui.running(progress);
+    else if (ui) ui.message(text || '');
+    else $('ocr-status-text').textContent = progress ? PR.formatProgress(progress) : (text || '');
     if (nextBtn) ckBusyButton.set(nextBtn, mode === 'running', 'Reading…');
   }
+
+  function setOcrProgress(p) { setOcrStatus('running', '', p); }
 
   function skipOcrWait() {
     STATE.ocrRunning = false;
@@ -491,106 +513,88 @@
     setOcrStatus('error', "Skipped — fill in the details on the next screens.");
   }
 
-  function downscaleImage(file, maxDim) {
-    return new Promise(function (resolve, reject) {
-      var img = new Image();
-      img.onload = function () {
-        var w = img.width, h = img.height;
-        var scale = Math.min(1, maxDim / Math.max(w, h));
-        var cw = Math.round(w * scale), ch = Math.round(h * scale);
-        var canvas = document.createElement('canvas');
-        canvas.width = cw; canvas.height = ch;
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, cw, ch);
-        URL.revokeObjectURL(img.src);
-        resolve(canvas);
-      };
-      img.onerror = function () { reject(new Error('Could not load image')); };
-      img.src = URL.createObjectURL(file);
-    });
-  }
-
-  // OCR every image file, one at a time, then merge what was found. Adding or
-  // removing a file while a pass is running restarts the pass; files already
-  // read come from the cache.
-  function scheduleOcr() {
+  // Adding or removing a file while a pass is running restarts the pass;
+  // pages already read come from the cache (keyed by file + page number).
+  function scheduleOcr(retryOnly) {
+    STATE.ocrRetryOnly = !!retryOnly;
     STATE.ocrPending = true;
     if (!STATE.ocrBusy) ocrLoop();
   }
+  function retryFailedPages() { scheduleOcr(true); }
 
   async function ocrLoop() {
     STATE.ocrBusy = true;
     try {
       while (STATE.ocrPending) {
         STATE.ocrPending = false;
-        await ocrPass(STATE.ocrGen);
+        var retryOnly = STATE.ocrRetryOnly;
+        STATE.ocrRetryOnly = false;
+        await ocrPass(STATE.ocrGen, retryOnly);
       }
     } finally {
       STATE.ocrBusy = false;
     }
   }
 
-  async function ocrPass(gen) {
+  var tesseractPage = PR ? PR.oneAtATime(async function (blob) {
+    var parsed = parseReceiptText(await PR.tesseractText(blob));
+    return (parsed.items.length || parsed.vendor) ? parsed : null;
+  }) : null;
+
+  function pageReader() {
+    return PR.makePageReader({
+      api: function (blob, unit) { return PR.extractViaApi(blob, unit); },
+      fromApi: PR.normalizeApiData,
+      ocr: typeof Tesseract === 'undefined' ? null : tesseractPage,
+      cache: PR.objectCache(STATE.ocrCache)
+    });
+  }
+
+  function releasePass() {
+    if (STATE.ocrUnits && STATE.ocrUnits.release) STATE.ocrUnits.release();
+    STATE.ocrUnits = null;
+    STATE.ocrLast = null;
+  }
+
+  function filesSignature(files) {
+    return files.map(FP.fileKey).join('\n');
+  }
+
+  async function ocrPass(gen, retryOnly) {
     var files = STATE.files.slice();
-    if (!files.length) { clearOcrValues(); setOcrStatus(null); return; }
-    var imageCount = files.filter(FP.isImageFile).length;
-    var pdfCount = files.length - imageCount;
-    if (imageCount && typeof Tesseract === 'undefined') {
-      setOcrStatus('error', "OCR library didn't load — check your connection. You can still fill in manually. Your files will still be attached to the PDF.");
+    if (!files.length) { releasePass(); clearOcrValues(); setOcrStatus(null); return; }
+    if (!PR) {
+      setOcrStatus('error', "The reader didn't load — check your connection. You can still fill in manually; your files will still be attached to the PDF.");
       return;
     }
+    function superseded() { return gen !== STATE.ocrGen || STATE.ocrPending; }
     STATE.ocrRunning = true;
     var skipTimer = setTimeout(function () {
       var skip = $('ocr-skip-btn');
       if (skip && STATE.ocrRunning) skip.style.display = 'block';
     }, 6000);
-    var results = [];
-    var failed = 0;
+    var opts = {
+      concurrency: 3, retries: 1, shouldStop: superseded,
+      onProgress: function (p) { if (!superseded()) setOcrProgress(p); }
+    };
     try {
-      for (var i = 0; i < files.length; i++) {
-        if (gen !== STATE.ocrGen || STATE.ocrPending) return;   // superseded
-        var f = files[i];
-        if (!FP.isImageFile(f)) continue;
-        var key = FP.fileKey(f);
-        if (!STATE.ocrCache[key]) {
-          setOcrStatus('running', files.length > 1
-            ? 'Reading file ' + (i + 1) + ' of ' + files.length + '…'
-            : 'Reading receipt…');
-          try {
-            var canvas = await downscaleImage(f, 1600);
-            var result = await Tesseract.recognize(canvas, 'eng');
-            STATE.ocrCache[key] = parseReceiptText((result && result.data && result.data.text) || '');
-          } catch (e) {
-            STATE.ocrCache[key] = { failed: true, error: e.message };
-          }
-          if (gen !== STATE.ocrGen) return;
-        }
-        if (STATE.ocrCache[key].failed) failed++;
-        else results.push(STATE.ocrCache[key]);
-      }
-      if (gen !== STATE.ocrGen || STATE.ocrPending) return;
-
-      var parsed = FP.mergeExtractions(results);
-      clearOcrValues();
-      applyOcrResults(parsed);
-
-      var bits = [];
-      if (parsed.vendor) bits.push('vendor');
-      if (parsed.date) bits.push('date');
-      if (parsed.items.length) bits.push(parsed.items.length + ' item' + (parsed.items.length > 1 ? 's' : ''));
-      if (parsed.tax) bits.push('tax');
-      var notes = [];
-      if (pdfCount) notes.push(FP.plural(pdfCount, 'PDF') + ' can’t be read automatically — type in ' + (pdfCount > 1 ? 'their' : 'its') + ' items; ' + (pdfCount > 1 ? 'they' : 'it') + ' will still be attached to the PDF.');
-      if (failed) notes.push(FP.plural(failed, 'photo') + ' couldn’t be read but will still be attached.');
-      var from = imageCount > 1 ? ' from ' + FP.plural(imageCount - failed, 'photo') : '';
-
-      if (bits.length) {
-        setOcrStatus('done', '✓ Detected ' + bits.join(', ') + from + ' — review on the next screens.' + (notes.length ? ' ' + notes.join(' ') : ''));
-      } else if (!imageCount) {
-        setOcrStatus('done', notes.join(' ') || 'Files added — fill in the details on the next screens.');
+      var pass, units;
+      var sig = filesSignature(files);
+      if (retryOnly && STATE.ocrLast && STATE.ocrLast.sig === sig) {
+        units = STATE.ocrUnits;
+        setOcrProgress({ done: 0, inFlight: 0, total: STATE.ocrLast.pass.failed.length });
+        pass = await PR.retryFailedPages(STATE.ocrLast.pass, pageReader(), opts);
       } else {
-        setOcrStatus('error', "Couldn't make out the details clearly — please fill in manually on the next screens." + (notes.length ? ' ' + notes.join(' ') : ''));
+        releasePass();
+        setOcrStatus('running', files.length > 1 ? 'Opening ' + FP.plural(files.length, 'file') + '…' : 'Opening file…');
+        units = await PR.expandFilesToPages(files, PR.browserDeps());
+        if (superseded()) { units.release(); return; }
+        pass = await PR.readAllPages(units, pageReader(), opts);
       }
+      if (superseded()) { if (units !== STATE.ocrUnits) units.release(); return; }
+      STATE.ocrUnits = units;
+      STATE.ocrLast = { sig: sig, pass: pass };
+      showPassResult(pass);
     } finally {
       clearTimeout(skipTimer);
       if (gen === STATE.ocrGen) {
@@ -601,6 +605,26 @@
         if (nextBtn) ckBusyButton.set(nextBtn, false);
       }
     }
+  }
+
+  function showPassResult(pass) {
+    var parsed = PR.mergePass(pass, FP.mergeExtractions);
+    clearOcrValues();
+    applyOcrResults(parsed);
+    var summary = PR.formatSummary(pass, parsed.items.length);
+    var failed = pass.failed;
+    var ok = pass.pages.length - failed.length;
+    var text;
+    if (!ok) {
+      text = "Couldn't read " + (pass.pages.length > 1 ? 'these pages' : 'this file') +
+        ' — fill in manually on the next screens. Your files will still be attached to the PDF.';
+    } else {
+      text = '✓ ' + summary + (parsed.items.length ? ' — review on the next screens.' : '.');
+      if (failed.length) text += ' Pages that failed will still be attached; add their items by hand or retry.';
+    }
+    setOcrStatus(ok && !failed.length ? 'done' : 'error', text);
+    var ui = statusUi();
+    if (ui) ui.done(text, failed, failed.length ? retryFailedPages : null);
   }
 
   // Forget values that came from an earlier OCR pass (e.g. a removed file),
@@ -671,16 +695,17 @@
       if (parsed.vendor) { STATE.values['pr-vendor'] = parsed.vendor; STATE.values['_ocr_pr-vendor'] = true; }
       if (parsed.date)   { STATE.values['pr-date'] = parsed.date; STATE.values['_ocr_pr-date'] = true; }
       if (parsed.items.length) {
-        STATE.values['items'] = parsed.items.map(function (it) {
-          return { desc: it.desc, price: it.amount, qty: '1' };
-        });
+        // Unit price from the reader (or line amount / qty); every row kept, in page order.
+        STATE.values['items'] = window.CKPageReader
+          ? CKPageReader.toPrfItems(parsed.items)
+          : parsed.items.map(function (it) { return { desc: it.desc, price: it.amount, qty: '1' }; });
         STATE.values['_ocr_items'] = true;
       }
     } else {
       if (parsed.date) { STATE.values['rr-date'] = parsed.date; STATE.values['_ocr_rr-date'] = true; }
       if (parsed.items.length) {
         STATE.values['items'] = parsed.items.map(function (it) {
-          return { vendor: parsed.vendor || '', desc: it.desc, qty: '1', amount: it.amount };
+          return { vendor: parsed.vendor || '', desc: it.desc, qty: it.qty || '1', amount: it.amount };
         });
         STATE.values['_ocr_items'] = true;
       } else if (parsed.vendor) {

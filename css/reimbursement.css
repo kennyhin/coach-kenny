@@ -594,3 +594,20 @@ html, body {
   margin-top: 12px;
 }
 .file-panel-actions .btn { flex: 1 1 160px; }
+
+/* Page-by-page reading progress (assets/page-reader.js draws the bar). */
+.ocr-status { --pr-accent: var(--slam-red); }
+.ocr-skip {
+  display: none;
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--slam-red);
+  text-decoration: underline;
+  text-align: left;
+  cursor: pointer;
+}
