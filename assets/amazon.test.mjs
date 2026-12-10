@@ -316,3 +316,40 @@ test('tiles: a failing tile fails the API read (falls back to OCR); no tile() ->
   await pdfRead({ kind: 'pdf', getBlob: async () => ({}) });
   assert.equal(tiled, false);
 });
+
+test('tile seam: an item cut between its name and its qty/price lines is joined back', () => {
+  const merged = PR.mergeTileExtractions([
+    { vendor: 'Amazon.com', date: '2026-12-03', items: [
+      { desc: 'Sample Whistle', qty: '1', amount: '9.49', unit_price: '9.49' },
+      { desc: 'Sample Electrolyte Drink Mix, 30 Count', qty: '1', amount: '', unit_price: '' }], adjustments: [], tax: '', total: '' },
+    { items: [
+      { desc: '', qty: '3', amount: '18.00', unit_price: '6.00' },
+      { desc: 'Sample Mesh Bag', qty: '1', amount: '19.99', unit_price: '19.99' }], adjustments: [], tax: '', total: '' }
+  ]);
+  assert.equal(merged.items.length, 3);
+  assert.deepEqual(merged.items[1], { desc: 'Sample Electrolyte Drink Mix, 30 Count', qty: '3', amount: '18.00', unit_price: '6.00' });
+  assert.equal(merged.items[2].desc, 'Sample Mesh Bag');
+  assert.equal(merged.__seam, undefined);
+});
+
+test('unit price read as the line amount of qty>1 rows is repaired when the printed pre-tax total proves it', () => {
+  const m = FP.mergeExtractionsByFile([{
+    value: { vendor: 'Amazon.com', is_order_summary: true, total_before_tax: '96.56', tax: '7.97', total: '104.53',
+      items: [
+        { desc: 'Cones', qty: '2', amount: '25.98', unit_price: '12.99' },
+        { desc: 'Whistle', qty: '1', amount: '9.49', unit_price: '9.49' },
+        { desc: 'Drink Mix', qty: '3', amount: '6.00', unit_price: '' },
+        { desc: 'Bag', qty: '1', amount: '19.99', unit_price: '19.99' },
+        { desc: 'Stopwatch', qty: '4', amount: '7.25', unit_price: '' }],
+      adjustments: [{ desc: 'Promotion Applied', amount: '-5.00', kind: 'discount' }, { desc: 'Subscribe & Save', amount: '-0.90', kind: 'discount' }] },
+    fileIndex: 0, fileName: 'phone.png'
+  }]);
+  const r = m.receipts[0];
+  assert.equal(r.itemsCents, 9656);
+  assert.equal(r.mismatch, false);
+  assert.deepEqual(r.rows.filter((x) => x.desc === 'Drink Mix' || x.desc === 'Stopwatch').map((x) => x.amount), ['18.00', '29.00']);
+  // ambiguous (two different combinations fit) -> left alone
+  const amb = FP.mergeExtractionsByFile([{ value: { total_before_tax: '40.00', is_order_summary: true,
+    items: [{ desc: 'A', qty: '2', amount: '10.00', unit_price: '' }, { desc: 'B', qty: '2', amount: '10.00', unit_price: '' }, { desc: 'C', qty: '1', amount: '10.00', unit_price: '' }] }, fileIndex: 0, fileName: 'a.pdf' }]);
+  assert.equal(amb.receipts[0].itemsCents, 3000);
+});
