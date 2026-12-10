@@ -141,7 +141,21 @@
       if (!out.vendor && r.vendor) out.vendor = r.vendor;
       if (!out.date && r.date) out.date = r.date;
       if (!out.source && r.source) out.source = r.source;
-      (r.items || []).forEach(function (it) { if (it) out.items.push(it); });
+      (r.items || []).forEach(function (it, ii) {
+        if (!it) return;
+        var prev = out.items[out.items.length - 1];
+        var seam = ii === 0 && prev && out.items.length > 0 && out.__seam;
+        if (seam && isBlankStr(prev.amount) && isBlankStr(prev.unit_price) && !isBlankStr(prev.desc)) {
+          // A tile cut fell between an item's name and its qty / price lines:
+          // the next tile starts with the price-only tail. Join them.
+          if (isBlankStr(it.desc) && !isBlankStr(it.amount || it.unit_price)) {
+            prev.qty = it.qty; prev.amount = it.amount; prev.unit_price = it.unit_price;
+            return;
+          }
+        }
+        out.items.push(it);
+      });
+      out.__seam = true;
       var summary = r.is_order_summary === true || r.is_order_summary === 'true';
       if (summary) out.is_order_summary = true;
       if (!anySummary || summary) (r.adjustments || []).forEach(function (a) { if (a) out.adjustments.push(a); });
@@ -149,6 +163,7 @@
       if (!isBlankStr(r.total)) out.total = r.total;
       if (!isBlankStr(r.total_before_tax)) out.total_before_tax = r.total_before_tax;
     });
+    delete out.__seam;
     return out;
   }
   function isBlankStr(v) {
