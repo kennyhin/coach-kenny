@@ -1553,8 +1553,11 @@
         if (plan.reimbursableCents > 0) t(500, 401, FP.formatCents(plan.reimbursableCents), 10);
       }
 
-      if (sigImg) page.drawImage(sigImg, { x: 42, y: 328, width: 170, height: 42 });
-      t(480, 340, formatPdfDate(v['rr-sign-date'] || v['rr-date']), 9);
+      // The signature and its date belong on the last form sheet only.
+      if (sheet.isLast) {
+        if (sigImg) page.drawImage(sigImg, { x: 42, y: 328, width: 170, height: 42 });
+        t(480, 340, formatPdfDate(v['rr-sign-date'] || v['rr-date']), 9);
+      }
     });
 
     var receiptWarning = '';
