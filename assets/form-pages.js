@@ -501,7 +501,39 @@
   //  otherwise deduct T (old behaviour).
   // mismatch: TB printed and rows != TB; no TB: G printed and fits none of
   // rows + T, rows, rows - T.
+  // A reader that only saw a unit price sometimes returns it as the line
+  // amount of a qty > 1 row. When the printed pre-tax total is higher than
+  // the rows by exactly what those rows are short, fix them (one unique
+  // combination of rows only). Mutates the item rows.
+  function repairUnitAmounts(items, adjustments, targetCents) {
+    var base = 0;
+    items.forEach(function (row) { var c = toCents(row.amount); if (c != null) base += c; });
+    adjustmentRows(adjustments).forEach(function (row) { base += row.cents; });
+    var gap = targetCents - base;
+    if (gap <= 0) return false;
+    var cand = [];
+    items.forEach(function (row) {
+      var q = parseInt(row.qty, 10), a = toCents(row.amount), u = toCents(row.unit_price);
+      if (q > 1 && a != null && a > 0 && (u == null || u === a)) cand.push({ row: row, extra: (q - 1) * a, q: q, a: a });
+    });
+    if (!cand.length || cand.length > 16) return false;
+    var hits = [];
+    for (var m = 1; m < (1 << cand.length) && hits.length < 2; m++) {
+      var t = 0;
+      for (var k = 0; k < cand.length; k++) if (m & (1 << k)) t += cand[k].extra;
+      if (t === gap) hits.push(m);
+    }
+    if (hits.length !== 1) return false;
+    cand.forEach(function (c, k) {
+      if (!(hits[0] & (1 << k))) return;
+      c.row.unit_price = c.row.unit_price || formatCents(c.a);
+      c.row.amount = formatCents(c.q * c.a);
+    });
+    return true;
+  }
+
   function decideGroup(g, items, adjustments) {
+    if (g.totalBeforeTaxCents != null) repairUnitAmounts(items, adjustments, g.totalBeforeTaxCents);
     var rows = [], sum = 0, count = 0;
     items.forEach(function (row) {
       var c = toCents(row.amount);
