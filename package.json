@@ -5,7 +5,7 @@
   "description": "coachkenny.org static site",
   "scripts": {
     "dev": "node server/transcriber.mjs",
-    "test": "node --test bible-study/transcriber/text.test.js funfriday/schedule.test.js pe-fitness/tools/mile-leaderboard.test.mjs assets/busy-button.test.mjs assets/form-pages.test.mjs assets/page-reader.test.mjs assets/tax-once.test.mjs assets/amazon.test.mjs assets/amazon-orders.test.mjs"
+    "test": "node --test bible-study/transcriber/text.test.js funfriday/schedule.test.js pe-fitness/tools/mile-leaderboard.test.mjs assets/busy-button.test.mjs assets/form-pages.test.mjs assets/page-reader.test.mjs assets/tax-once.test.mjs assets/amazon.test.mjs assets/amazon-orders.test.mjs assets/rr-pdf-footer.test.mjs"
   },
   "engines": {
     "node": ">=18"

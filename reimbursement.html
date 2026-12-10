@@ -1491,7 +1491,14 @@
       templateBytes = await resp.arrayBuffer();
     } catch (e) { /* blank pages */ }
 
-    var made = await FP.createSheetDoc(PDFLib, templateBytes, plan.pages.length);
+    var continuationBytes = null;
+    if (plan.pages.length > 1) {
+      try {
+        var cresp = await fetch('./templates/reimbursement_continuation.pdf');
+        if (cresp.ok) continuationBytes = await cresp.arrayBuffer();
+      } catch (e) { /* fall back to the normal template on every sheet */ }
+    }
+    var made = await FP.createSheetDoc(PDFLib, templateBytes, plan.pages.length, continuationBytes);
     var doc = made.doc;
     var font = await doc.embedFont(StandardFonts.Helvetica);
     var page = null;

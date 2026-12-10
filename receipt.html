@@ -1136,7 +1136,11 @@
     var templateBytes = await fetchTemplate(isPurchase
       ? './templates/purchase_request_blank.pdf'
       : './templates/reimbursement_blank.pdf');
-    var made  = await FP.createSheetDoc(PDFLib, templateBytes, sheetCount);
+    var continuationBytes = null;
+    if (!isPurchase && sheetCount > 1) {
+      continuationBytes = await fetchTemplate('./templates/reimbursement_continuation.pdf');
+    }
+    var made  = await FP.createSheetDoc(PDFLib, templateBytes, sheetCount, continuationBytes);
     var doc   = made.doc;
     var font  = await doc.embedFont(StandardFonts.Helvetica);
     var page  = null;   // sheet currently being drawn
