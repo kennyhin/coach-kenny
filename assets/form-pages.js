@@ -872,7 +872,12 @@
   // Make a document with `count` copies of the template's first page.
   // Sheet 1 is the template document itself, so a one-sheet form is the same
   // file as before; extra sheets are fresh copies of the blank template page.
-  async function createSheetDoc(PDFLib, templateBytes, count) {
+  // continuationTemplateBytes (optional): a copy of the reimbursement template
+  // without the Requestor Signature / Date block and the "For Official Use
+  // Only" section. When given and the form has more than one sheet, every
+  // sheet BEFORE the last one is a copy of it; the last sheet (and any
+  // one-sheet form) is the normal template, byte-for-byte as before.
+  async function createSheetDoc(PDFLib, templateBytes, count, continuationTemplateBytes) {
     var n = Math.max(1, count || 1);
     var doc;
     if (templateBytes) {
@@ -880,9 +885,21 @@
         doc = await PDFLib.PDFDocument.load(templateBytes);
         if (n > 1) {
           var src = await PDFLib.PDFDocument.load(templateBytes);
+          var contSrc = null;
+          if (continuationTemplateBytes) {
+            try { contSrc = await PDFLib.PDFDocument.load(continuationTemplateBytes); } catch (e2) { contSrc = null; }
+          }
           for (var i = 1; i < n; i++) {
-            var copied = await doc.copyPages(src, [0]);
+            var useCont = contSrc && i < n - 1;
+            var copied = await doc.copyPages(useCont ? contSrc : src, [0]);
             doc.addPage(copied[0]);
+          }
+          if (contSrc) {
+            // sheet 1 (the loaded template document) becomes a continuation sheet;
+            // the normal template is appended as the LAST sheet.
+            var first = await doc.copyPages(contSrc, [0]);
+            doc.insertPage(0, first[0]);
+            doc.removePage(1);
           }
         }
         return { doc: doc, sheets: doc.getPages().slice(0, n) };
