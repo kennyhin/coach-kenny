@@ -8,6 +8,7 @@
  *   CKPageReader.retryFailedPages(pass, readOne, opts)
  *   CKPageReader.makePageReader({ api, fromApi, ocr })  -> readOne(unit)
  *   CKPageReader.mergePass(pass, mergeFn)
+ *   CKPageReader.mergePassByFile(pass, mergeFn)   (pages tagged with their file)
  *   CKPageReader.formatProgress(progress) -> "Reading page 5 of 15"
  *   CKPageReader.browserDeps(opts) / mountStatus(box) (browser only)
  *
@@ -275,6 +276,25 @@
     var values = ((pass && pass.pages) || []).filter(function (p) { return p.ok && p.value; })
       .map(function (p) { return p.value; });
     return mergeFn ? mergeFn(values) : values;
+  }
+
+  // Like mergePass, but each successful page keeps which uploaded file it
+  // came from: [{ value, fileIndex, fileKey, fileName, pageNumber }] in page
+  // order (e.g. for CKFormPages.mergeExtractionsByFile).
+  function mergePassByFile(pass, mergeFn) {
+    var entries = ((pass && pass.pages) || []).filter(function (p) { return p.ok && p.value; })
+      .map(function (p) {
+        var u = p.unit || {};
+        var key = u.key ? String(u.key).replace(/#p\d+$/, '') : '';
+        return {
+          value: p.value,
+          fileIndex: u.fileIndex != null ? u.fileIndex : null,
+          fileKey: key,
+          fileName: u.fileName || '',
+          pageNumber: u.pageNumber || 1
+        };
+      });
+    return mergeFn ? mergeFn(entries) : entries;
   }
 
   // ── Per-page reading: API first, Tesseract fallback ──────────────────────
@@ -682,6 +702,7 @@
     readAllPages: readAllPages,
     retryFailedPages: retryFailedPages,
     mergePass: mergePass,
+    mergePassByFile: mergePassByFile,
     makePageReader: makePageReader,
     oneAtATime: oneAtATime,
     objectCache: objectCache,

@@ -597,8 +597,8 @@
   }
 
   function showPassResult(pass) {
-    var results = PR.mergePass(pass);           // successful pages, in page order
-    applyExtractions(results);
+    var entries = PR.mergePassByFile(pass);     // successful pages, in page order, tagged by file
+    applyExtractions(entries);
     var itemCount = (STATE.values['items'] || []).length;
     var failed = pass.failed;
     var ok = pass.pages.length - failed.length;
@@ -653,7 +653,8 @@
       vendor: sanitizeVendor(data.vendor || ''),
       date: data.date ? (normalizeDate(data.date) || data.date) : '',
       items: pulled.items,
-      tax: labeledTaxAmount(data.tax, data.tax_line, pulled.taxFromItems)
+      tax: labeledTaxAmount(data.tax, data.tax_line, pulled.taxFromItems),
+      total: data.total == null ? '' : String(data.total).replace(/^\$/, '').trim()
     };
   }
 
@@ -663,13 +664,19 @@
       if (STATE.values['_ocr_' + k]) { delete STATE.values[k]; delete STATE.values['_ocr_' + k]; }
     });
     delete STATE.values['_ocr_source'];
+    delete STATE.values['_ocr_total_warnings'];
+    delete STATE.values['_ocr_total_warnings_hidden'];
   }
 
   // Merge results from all files: store name and date from the first file
-  // that has them, line items from every file, tax summed across receipts.
-  function applyExtractions(results) {
+  // that has them, line items from every page. Each uploaded file is one
+  // receipt: its tax counts once (last page that shows one), and separate
+  // files' taxes are added up.
+  function applyExtractions(entries) {
     clearOcrValues();
-    var merged = FP.mergeExtractions(results);
+    var merged = FP.mergeExtractionsByFile(entries);
+    var warnings = FP.totalMismatchWarnings(merged.receipts);
+    if (warnings.length) STATE.values['_ocr_total_warnings'] = warnings;
     if (merged.vendor) {
       STATE.values['rr-vendor'] = merged.vendor;
       STATE.values['_ocr_rr-vendor'] = true;
@@ -686,7 +693,7 @@
       delete STATE.values['rr-tax'];
       delete STATE.values['_ocr_rr-tax'];
     }
-    var firstVendor = results.filter(function (r) { return r.vendor; })[0];
+    var firstVendor = entries.map(function (e) { return e.value; }).filter(function (r) { return r && r.vendor; })[0];
     if (firstVendor && firstVendor.source === 'claude') STATE.values['_ocr_source'] = 'claude';
   }
 
@@ -798,7 +805,8 @@
       vendor: sanitizeVendor(parsed.vendor || ''),
       date: parsed.date || '',
       items: items,
-      tax: labeledTaxAmount(parsed.tax, parsed.tax_line, pulled.taxFromItems)
+      tax: labeledTaxAmount(parsed.tax, parsed.tax_line, pulled.taxFromItems),
+      total: parsed.total || ''
     };
   }
 
@@ -970,8 +978,10 @@
       '<div class="totals-row"><label>Subtotal</label><span>$<span class="subtotal-val">0.00</span></span></div>' +
       '<div class="totals-row"><label>Tax (only if receipt says tax)</label><input type="number" step="0.01" data-field="rr-tax" placeholder="0.00"' +
       (STATE.values['rr-tax'] ? ' value="' + STATE.values['rr-tax'] + '"' : '') + ' /></div>' +
+      '<div class="tax-note">Tax counted once per receipt.</div>' +
       '<div class="totals-row"><label>Reimbursable</label><span class="totals-value">$<span class="total-val">0.00</span></span></div>';
     box.appendChild(totals);
+    appendTotalCheck(box);
     area.appendChild(box);
 
     setTimeout(function () {
@@ -981,6 +991,35 @@
       });
       recalcTotals(box);
     }, 0);
+  }
+
+  // Printed total vs items, per uploaded file, from the values that were read.
+  // Only a heads-up: it never blocks Next. Hidden once dismissed.
+  function appendTotalCheck(box) {
+    var warnings = STATE.values['_ocr_total_warnings'];
+    if (!warnings || !warnings.length || STATE.values['_ocr_total_warnings_hidden']) return;
+    var note = document.createElement('div');
+    note.className = 'total-check';
+    note.setAttribute('role', 'status');
+    var msgs = document.createElement('div');
+    msgs.className = 'total-check-msgs';
+    warnings.forEach(function (w) {
+      var p = document.createElement('p');
+      p.textContent = w;
+      msgs.appendChild(p);
+    });
+    note.appendChild(msgs);
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'total-check-close';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.textContent = '×';
+    close.onclick = function () {
+      STATE.values['_ocr_total_warnings_hidden'] = true;
+      note.remove();
+    };
+    note.appendChild(close);
+    box.appendChild(note);
   }
 
   function buildSignatureStep(s, area) {
