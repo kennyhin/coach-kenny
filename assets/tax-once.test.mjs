@@ -111,7 +111,11 @@ test('8) printed total on every page of one file is counted once', () => {
     { name: 'r.jpg', pages: [page('1.00', [it('9.00')], '10.00')] }
   ]);
   assert.equal(m.total, '114.10');
-  assert.equal(m.tax, '5.10');
+  // Both files print total = items + tax, so their amounts are pre-tax: the
+  // tax shown (4.10 once + 1.00) is NOT deducted (it used to be: 5.10).
+  assert.equal(m.taxPrinted, '5.10');
+  assert.equal(m.tax, '');
+  assert.deepEqual(m.receipts.map((r) => r.taxMode), ['pre-tax', 'pre-tax']);
   assert.equal(m.receipts[0].printedTotalCents, 10410);
   assert.equal(m.receipts[0].mismatch, false);
   // different totals per page: last one shown wins

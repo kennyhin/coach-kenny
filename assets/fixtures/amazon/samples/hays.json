@@ -1,0 +1,151 @@
+{
+ "_note": "Public sample receipt, rebuilt by hand as the per-page API responses the fixed server should return (extended contract). Product titles only; no names, addresses or account numbers. Any order_number here is FAKE.",
+ "file": "amazon-business-invoice-4page.pdf",
+ "pages": [
+  {
+   "vendor": "Amazon Business",
+   "date": "2023-11-30",
+   "order_number": "111-0000000-0002023",
+   "items": [
+    {
+     "desc": "Canvas Wall Art Bedroom Wall Decor Blue Pictures for Living Room Office Artwork for Walls 60\" W x 28\" H Framed Positive Art Farmhouse Decor",
+     "qty": "1",
+     "amount": "87.99",
+     "unit_price": "87.99"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Shipping & handling",
+     "amount": "0.00",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "tax": "0.00",
+   "tax_line": "Tax $ 0.00",
+   "total_before_tax": "438.40",
+   "total": "438.40"
+  },
+  {
+   "vendor": "Amazon Business",
+   "date": "",
+   "order_number": "",
+   "items": [],
+   "adjustments": [],
+   "is_order_summary": false,
+   "tax": "",
+   "tax_line": "",
+   "total_before_tax": "",
+   "total": ""
+  },
+  {
+   "vendor": "Amazon Business",
+   "date": "",
+   "order_number": "",
+   "items": [
+    {
+     "desc": "Swingline 2 Hole Punch, Comfort Handle Two Hole Puncher, 28 Sheet Punch Capacity, 50% Reduced Effort, Includes Alignment Guide, Black (74050)",
+     "qty": "1",
+     "amount": "16.99",
+     "unit_price": "16.99"
+    },
+    {
+     "desc": "Germ-X Original Hand Sanitizer, Non-Drying Moisturizing Gel with Vitamin E, Instant and No Rinse Formula, 8 Fl Oz Pump Bottle (Pack of 12)",
+     "qty": "1",
+     "amount": "28.84",
+     "unit_price": "28.84"
+    },
+    {
+     "desc": "Abstract Flower Picture Wall Art: Dogwood Painting Hand Painted Artwork on Canvas for Living Room (40\"W x 20\"H,Multi-Sized)",
+     "qty": "1",
+     "amount": "50.39",
+     "unit_price": "50.39"
+    },
+    {
+     "desc": "maylit Under Cabinet Lights Plug in, 3 Pcs 12 Inch Ultra Thin Under Cabinet Lighting, Super Bright Warm White Under Counter Lights for Kitchen, Dimmable Light for Cabinet, Counter, Workbench, Desk",
+     "qty": "1",
+     "amount": "15.99",
+     "unit_price": "15.99"
+    },
+    {
+     "desc": "SIGNWIN Framed Blue & White Overexposed Wood Tree Ring Wall Art, Set of 4 Nature Wildernes Wall Decor Prints, Minimalism Wall Décor for Living Room, Bedroom - 11\"x14\" Black",
+     "qty": "1",
+     "amount": "40.99",
+     "unit_price": "40.99"
+    }
+   ],
+   "adjustments": [],
+   "is_order_summary": false,
+   "tax": "",
+   "tax_line": "",
+   "total_before_tax": "",
+   "total": ""
+  },
+  {
+   "vendor": "Amazon Business",
+   "date": "",
+   "order_number": "",
+   "items": [
+    {
+     "desc": "Canvas Abstract Wall Painting Artwork: Aqua Modern Picture Art Hand Painted on Texture Canvas for Living Room (24\" x 18\" x 1 Panel)",
+     "qty": "1",
+     "amount": "35.88",
+     "unit_price": "35.88"
+    },
+    {
+     "desc": "ExcelMark Rectangular Custom Self-Inking Stamp - Up to 3 Lines - 11 Color Choices and 17 Font Choices (Medium)",
+     "qty": "1",
+     "amount": "22.47",
+     "unit_price": "22.47"
+    },
+    {
+     "desc": "Rubbermaid Commercial Products Plastic Wastebasket/Trash Can, 7-Gallon/28-Quart, Black, for Bedroom/Bathroom/Office, Fits under Desk/Cabinet/Sink, Pack of 4",
+     "qty": "2",
+     "amount": "62.10",
+     "unit_price": "31.05"
+    },
+    {
+     "desc": "ZZTX 6 PCS Professional Magnetic Staple Remover Puller Rubberized Staples Remover Staple Removal Tool for School Office Home 5 Colors",
+     "qty": "2",
+     "amount": "17.58",
+     "unit_price": "8.79"
+    },
+    {
+     "desc": "LEE 10053 Sortkwik Fingertip Moisteners, 3/8 oz, Pink, Sold as 6 Pack",
+     "qty": "2",
+     "amount": "17.76",
+     "unit_price": "8.88"
+    },
+    {
+     "desc": "Post-it Mini Notes, 1 3/8 x 1 7/8 in, 24 Pads, Canary Yellow, Clean Removal, Recyclable",
+     "qty": "1",
+     "amount": "10.43",
+     "unit_price": "10.43"
+    },
+    {
+     "desc": "DEWENWILS Wireless Remote Control Outlet, Programmable and Expandable Electrical Outlet Switch, 100FT Range, 125V/15A/1875W Wireless Remote Light Switch, FCC Listed, 2 Remote and 5 Outlets...",
+     "qty": "1",
+     "amount": "30.99",
+     "unit_price": "30.99"
+    }
+   ],
+   "adjustments": [],
+   "is_order_summary": false,
+   "tax": "",
+   "tax_line": "",
+   "total_before_tax": "",
+   "total": ""
+  }
+ ],
+ "expected": {
+  "row_count": 13,
+  "qty2_rows": 3,
+  "items": "438.40",
+  "tax_printed": "",
+  "tax_deducted": "",
+  "tax_not_deducted": "",
+  "reimbursable": "438.40",
+  "total": "438.40"
+ }
+}

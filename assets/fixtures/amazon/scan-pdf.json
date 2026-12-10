@@ -1,0 +1,121 @@
+{
+ "_note": "Fake Amazon order (sample data only). API responses in the extended contract shape (adjustments, is_order_summary, total_before_tax). Scan: pages finish out of order (delayMs), summary page first to finish.",
+ "file": "amazon-invoice-scan.pdf",
+ "pages": [
+  {
+   "page": 1,
+   "delayMs": 30,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-03",
+    "items": [
+     {
+      "desc": "2 of: Sample Orange Training Cones, 9 inch, Set of 50",
+      "qty": "2",
+      "amount": "25.98",
+      "unit_price": "12.99"
+     },
+     {
+      "desc": "1 of: Sample Coach Whistle with Lanyard (6 Pack)",
+      "qty": "1",
+      "amount": "9.49",
+      "unit_price": "9.49"
+     },
+     {
+      "desc": "3 of: Sample Electrolyte Drink Mix, 30 Count",
+      "qty": "3",
+      "amount": "18.00",
+      "unit_price": "6.00"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Subscribe & Save discount (5%)",
+      "amount": "-0.90",
+      "kind": "discount"
+     }
+    ],
+    "is_order_summary": false,
+    "tax": "4.34",
+    "tax_line": "Shipment estimated tax: $4.34",
+    "total_before_tax": "",
+    "total": "104.53"
+   }
+  },
+  {
+   "page": 2,
+   "delayMs": 15,
+   "body": {
+    "vendor": "amazon.com",
+    "date": "2026-12-03",
+    "items": [
+     {
+      "desc": "1 of: Sample Mesh Equipment Bag, Large, Black",
+      "qty": "1",
+      "amount": "19.99",
+      "unit_price": "19.99"
+     },
+     {
+      "desc": "4 of: Sample Digital Stopwatch, 4 Pack",
+      "qty": "4",
+      "amount": "29.00",
+      "unit_price": "7.25"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Promotion Applied",
+      "amount": "-5.00",
+      "kind": "discount"
+     }
+    ],
+    "is_order_summary": false,
+    "tax": "3.63",
+    "tax_line": "Shipment estimated tax: $3.63",
+    "total_before_tax": "",
+    "total": "104.53"
+   }
+  },
+  {
+   "page": 3,
+   "delayMs": 0,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-03",
+    "items": [],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "12.99",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Free Shipping",
+      "amount": "-12.99",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Promotion Applied",
+      "amount": "-5.00",
+      "kind": "discount"
+     },
+     {
+      "desc": "Subscribe & Save discount",
+      "amount": "-0.90",
+      "kind": "discount"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "$7.97",
+    "tax_line": "Estimated tax to be collected: $7.97",
+    "total_before_tax": "$96.56",
+    "total": "$104.53"
+   }
+  }
+ ],
+ "completionOrder": [
+  3,
+  2,
+  1
+ ]
+}

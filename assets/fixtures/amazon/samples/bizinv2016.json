@@ -1,0 +1,51 @@
+{
+ "_note": "Public sample receipt, rebuilt by hand as the per-page API responses the fixed server should return (extended contract). Product titles only; no names, addresses or account numbers. Any order_number here is FAKE.",
+ "file": "amazon-business-invoice-2016.pdf",
+ "pages": [
+  {
+   "vendor": "Amazon Business",
+   "date": "2016-02-09",
+   "order_number": "",
+   "items": [
+    {
+     "desc": "Paper Mate Flair Porous-Point Felt Tip Pen, Medium Tip, 12-Pack, Fashion Colors (74423)",
+     "qty": "1",
+     "amount": "12.95",
+     "unit_price": "12.95"
+    }
+   ],
+   "adjustments": [
+    {
+     "desc": "Shipping & Handling",
+     "amount": "6.18",
+     "kind": "shipping"
+    }
+   ],
+   "is_order_summary": true,
+   "tax": "1.83",
+   "tax_line": "Sales Tax $ 1.83",
+   "total_before_tax": "19.13",
+   "total": "20.96"
+  }
+ ],
+ "expected": {
+  "rows": [
+   [
+    "Paper Mate Flair Porous-Point Felt Tip Pen, Medium Tip, 12-Pack, Fashion Colors (74423)",
+    "1",
+    "12.95"
+   ],
+   [
+    "Shipping & handling",
+    "1",
+    "6.18"
+   ]
+  ],
+  "items": "19.13",
+  "tax_printed": "1.83",
+  "tax_deducted": "",
+  "tax_not_deducted": "1.83",
+  "reimbursable": "19.13",
+  "total": "20.96"
+ }
+}

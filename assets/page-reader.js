@@ -34,6 +34,14 @@
   var MAX_DIM = 1800;            // longest side of a page image, px
   var MAX_PIXELS = 12000000;     // iOS Safari refuses canvases much bigger than ~16.7M px
   var JPEG_QUALITY = 0.85;
+  // Tall phone screenshots (height / width > TALL_RATIO) are NOT shrunk to
+  // MAX_DIM on their long side (a 1170x3987 screenshot would become ~530px
+  // wide and unreadable): width is kept <= TALL_MAX_WIDTH and the image is
+  // read in vertical tiles about TILE_RATIO x the width tall.
+  var TALL_RATIO = 2.2;
+  var TALL_MAX_WIDTH = 1400;
+  var TILE_RATIO = 1.5;
+  var TILE_MAX_RATIO = 1.6;
 
   // ── File type checks (same rules as CKFormPages) ─────────────────────────
   function isPdfFile(f) {
@@ -66,6 +74,85 @@
     // Rounding the canvas size up must not break the limits.
     while (s > 0 && (Math.ceil(w * s) * Math.ceil(h * s) > maxPixels || Math.ceil(Math.max(w, h) * s) > maxDim)) s *= 0.999;
     return s;
+  }
+
+  function isTall(w, h) {
+    return w > 0 && h > 0 && h / w > TALL_RATIO;
+  }
+
+  // Scale for an uploaded image: tall screenshots keep width <= 1400 (and
+  // the pixel cap); everything else as before (longest side <= MAX_DIM).
+  function computeImageScale(w, h) {
+    if (!isTall(w, h)) return computeRenderScale(w, h, MAX_DIM, MAX_PIXELS, false);
+    var s = Math.min(1, TALL_MAX_WIDTH / w);
+    if (w * h * s * s > MAX_PIXELS) s = s * Math.sqrt(MAX_PIXELS / (w * h * s * s));
+    while (s > 0 && (Math.ceil(w * s) * Math.ceil(h * s) > MAX_PIXELS || Math.ceil(w * s) > TALL_MAX_WIDTH)) s *= 0.999;
+    return s;
+  }
+
+  // Plan vertical tiles for a tall image: [{ top, bottom }] (bottom
+  // exclusive) that cover 0..height with no gap and no overlap. Tiles are
+  // about TILE_RATIO x width tall (never more than TILE_MAX_RATIO x width);
+  // each cut is the blank row (blankRowFn(y) -> true when row y is one
+  // colour) nearest the target cut, searched +/-25% of a tile, so no text
+  // line is split. No blank row in reach: cut at the target.
+  function planTiles(width, height, blankRowFn, opts) {
+    opts = opts || {};
+    var W = Math.max(1, Math.round(width)), H = Math.max(1, Math.round(height));
+    var target = Math.max(1, Math.round(W * (opts.tileRatio || TILE_RATIO)));
+    var maxTile = Math.max(target, Math.round(W * (opts.maxRatio || TILE_MAX_RATIO)));
+    if (H <= maxTile) return [{ top: 0, bottom: H }];
+    var n = Math.ceil(H / target);
+    var tiles = [], top = 0;
+    for (var k = 1; k < n; k++) {
+      var left = n - k + 1;                       // tiles still to make, this one included
+      var size = (H - top) / left;
+      var ideal = Math.round(top + size);
+      var win = Math.round(size * 0.25);
+      var lo = Math.max(top + 1, ideal - win, H - (n - k) * maxTile);
+      var hi = Math.min(H - 1, ideal + win, top + maxTile);
+      var cut = -1;
+      if (blankRowFn && lo <= hi) {
+        for (var d = 0; cut < 0 && (ideal - d >= lo || ideal + d <= hi); d++) {
+          if (ideal - d >= lo && ideal - d <= hi && blankRowFn(ideal - d)) cut = ideal - d;
+          else if (d && ideal + d >= lo && ideal + d <= hi && blankRowFn(ideal + d)) cut = ideal + d;
+        }
+      }
+      if (cut < 0) cut = Math.min(Math.max(ideal, lo), Math.max(lo, hi));
+      tiles.push({ top: top, bottom: cut });
+      top = cut;
+    }
+    tiles.push({ top: top, bottom: H });
+    return tiles;
+  }
+
+  // Merge the extractions of one image's tiles (top to bottom) into one:
+  // vendor / date from the first tile that has them, items concatenated,
+  // tax / total / total_before_tax from the last tile that shows them,
+  // is_order_summary if any tile has it. Adjustments are concatenated; when
+  // a tile shows the order summary, only the summary tiles' adjustments are
+  // kept (the same discount is also printed under its item).
+  function mergeTileExtractions(parts) {
+    var list = (parts || []).filter(Boolean);
+    if (list.length === 1) return list[0];
+    var out = { vendor: '', date: '', items: [], adjustments: [], tax: '', tax_line: '', total: '', total_before_tax: '', is_order_summary: false };
+    var anySummary = list.some(function (r) { return r.is_order_summary === true || r.is_order_summary === 'true'; });
+    list.forEach(function (r) {
+      if (!out.vendor && r.vendor) out.vendor = r.vendor;
+      if (!out.date && r.date) out.date = r.date;
+      if (!out.source && r.source) out.source = r.source;
+      (r.items || []).forEach(function (it) { if (it) out.items.push(it); });
+      var summary = r.is_order_summary === true || r.is_order_summary === 'true';
+      if (summary) out.is_order_summary = true;
+      if (!anySummary || summary) (r.adjustments || []).forEach(function (a) { if (a) out.adjustments.push(a); });
+      if (!isBlankStr(r.tax)) { out.tax = r.tax; out.tax_line = r.tax_line || ''; }
+      if (!isBlankStr(r.total)) out.total = r.total;
+      if (!isBlankStr(r.total_before_tax)) out.total_before_tax = r.total_before_tax;
+    });
+    return out;
+  }
+  function isBlankStr(v) {
+    return v == null || String(v).trim() === '';
   }
 
   // ── 1. Files -> page units ───────────────────────────────────────────────
@@ -303,7 +390,11 @@
   //   fromApi(data, unit) -> extraction            (page-specific clean-up)
   //   ocr(blob, unit)     -> Promise<extraction | null>  (Tesseract)
   //   cache: { get(key), set(key, value) }        (optional)
+  //   tile(blob, unit)    -> Promise<Blob[] | null> (optional; tall images)
   // }) -> readOne(unit) -> Promise<extraction>; throws when nothing worked.
+  // A tall image is still ONE unit: tile() splits it, each tile is its own
+  // API request (in order) and the tile extractions are merged
+  // (mergeTileExtractions). A failing tile fails the API read of the unit.
   // The rendered page image is dropped as soon as the page has been read.
   function makePageReader(cfg) {
     cfg = cfg || {};
@@ -316,14 +407,30 @@
       }
       var blob = await unit.getBlob();
       var result = null, apiErr = null, ocrErr = null;
+      var tiles = null;
+      if (cfg.tile && cfg.api && unit && unit.kind !== 'pdf') {
+        try { tiles = await cfg.tile(blob, unit); } catch (e) { tiles = null; }
+      }
       if (cfg.api) {
         try {
-          var data = await cfg.api(blob, unit);
-          if (hasContent(data)) {
-            result = fromApi(data, unit);
-            if (result) result.source = result.source || 'api';
+          if (tiles && tiles.length > 1) {
+            var parts = [];
+            for (var ti = 0; ti < tiles.length; ti++) {
+              var tdata = await cfg.api(tiles[ti], unit, { tile: ti + 1, tileCount: tiles.length });
+              tiles[ti] = null;
+              if (hasContent(tdata)) {
+                var part = fromApi(tdata, unit);
+                if (part) parts.push(part);
+              }
+            }
+            if (parts.length) result = mergeTileExtractions(parts);
+          } else {
+            var data = await cfg.api(blob, unit);
+            if (hasContent(data)) result = fromApi(data, unit);
           }
-        } catch (e) { apiErr = e; }
+          if (result) result.source = result.source || 'api';
+        } catch (e) { apiErr = e; result = null; }
+        tiles = null;
       }
       if (!result && cfg.ocr) {
         try {
@@ -369,6 +476,7 @@
   function hasContent(data) {
     if (!data || typeof data !== 'object' || data.error) return false;
     if (Array.isArray(data.items) && data.items.length) return true;
+    if (Array.isArray(data.adjustments) && data.adjustments.length) return true;
     return !!(data.vendor || data.total);
   }
 
@@ -413,20 +521,70 @@
     });
   }
 
-  // Default API -> extraction clean-up (amount stays the line total).
+  // "2 of: Cones" -> "Cones" (Amazon; the quantity is in qty).
+  function stripQtyPrefix(desc) {
+    return String(desc == null ? '' : desc).replace(/^\s*\d+\s*of\s*:\s*/i, '').trim();
+  }
+
+  // Line total in cents from unit price x qty (no float drift).
+  function lineFromUnit(up, qty) {
+    var q = num(qty);
+    if (q == null || q <= 0) q = 1;
+    var c = Number((up * q * 100).toFixed(6));
+    return (c < 0 ? -Math.round(-c) : Math.round(c)) / 100;
+  }
+
+  var ADJ_KINDS = { discount: 1, shipping: 1, fee: 1, other: 1 };
+  function normalizeAdjustments(list) {
+    return (Array.isArray(list) ? list : []).filter(Boolean).map(function (a) {
+      var kind = String(a.kind || '').toLowerCase();
+      return {
+        desc: String(a.desc || '').trim(),
+        amount: money(num(a.amount)),
+        kind: ADJ_KINDS[kind] ? kind : 'other'
+      };
+    }).filter(function (a) { return a.amount !== ''; });
+  }
+
+  function moneyString(v) {
+    if (v == null) return '';
+    var n = num(v);
+    return n == null ? String(v).trim() : money(n);
+  }
+
+  // "114-9833586-7633064" printed on the page, else ''.
+  function orderNumberString(v) {
+    var m = String(v == null ? '' : v).match(/\b\d{3}-\d{7}-\d{7}\b/);
+    return m ? m[0] : '';
+  }
+
+  // Default API -> extraction clean-up (amount stays the line total; when
+  // only unit_price + qty are printed, amount = unit_price x qty).
   function normalizeApiData(data) {
     var items = (Array.isArray(data.items) ? data.items : []).filter(Boolean).map(function (it) {
-      var out = { desc: String(it.desc || '').trim(), qty: qtyString(it.qty), amount: money(num(it.amount)) };
+      var m = String(it.desc == null ? '' : it.desc).match(/^\s*(\d+)\s*of\s*:/i);
+      var rawQty = it.qty == null || String(it.qty).trim() === '' ? (m ? m[1] : it.qty) : it.qty;
+      var out = { desc: stripQtyPrefix(it.desc), qty: qtyString(rawQty), amount: money(num(it.amount)) };
       var up = num(it.unit_price);
-      if (up != null) out.unit_price = money(up);
+      if (up != null) {
+        out.unit_price = money(up);
+        if (out.amount === '') out.amount = money(lineFromUnit(up, rawQty));
+      }
+      if (m) out.of_qty = m[1];          // printed "N of:" (not a page-break fragment)
+      if (it.continues_previous === true || it.continues_previous === 'true') out.continues_previous = true;
       return out;
     });
     return {
       vendor: String(data.vendor || '').trim(),
       date: data.date || '',
       items: items,
+      adjustments: normalizeAdjustments(data.adjustments),
+      is_order_summary: data.is_order_summary === true || data.is_order_summary === 'true',
       tax: data.tax == null ? '' : String(data.tax),
-      total: data.total == null ? '' : String(data.total)
+      tax_line: data.tax_line == null ? '' : String(data.tax_line),
+      total: data.total == null ? '' : String(data.total),
+      total_before_tax: moneyString(data.total_before_tax),
+      order_number: orderNumberString(data.order_number)
     };
   }
 
@@ -541,13 +699,68 @@
         URL.revokeObjectURL(url);
         if (!w || !h) { reject(new Error('Image has no size')); return; }
         try {
-          var s = computeRenderScale(w, h, MAX_DIM, MAX_PIXELS, false);
+          var s = computeImageScale(w, h);
           var c = whiteCanvas(w * s, h * s);
           c.ctx.drawImage(img, 0, 0, c.canvas.width, c.canvas.height);
           canvasToJpeg(c.canvas, JPEG_QUALITY).then(resolve, reject);
         } catch (e) { reject(e); }
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Couldn't open this image")); };
+      img.src = url;
+    });
+  }
+
+  // Blank (one-colour) rows of a canvas: true when every pixel of the row
+  // is within `tolerance` grey levels of the others (JPEG noise allowed).
+  function blankRows(ctx, w, h, tolerance) {
+    var tol = tolerance == null ? 24 : tolerance;
+    var out = new Uint8Array(h);
+    var band = 256;
+    for (var y0 = 0; y0 < h; y0 += band) {
+      var bh = Math.min(band, h - y0);
+      var px = ctx.getImageData(0, y0, w, bh).data;
+      for (var r = 0; r < bh; r++) {
+        var min = 255, max = 0, base = r * w * 4;
+        for (var x = 0; x < w; x++) {
+          var i = base + x * 4;
+          var g = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000;
+          if (g < min) min = g;
+          if (g > max) max = g;
+          if (max - min > tol) break;
+        }
+        out[y0 + r] = max - min <= tol ? 1 : 0;
+      }
+    }
+    return out;
+  }
+
+  // Split a tall image (already prepared, width <= 1400) into JPEG tiles,
+  // cut at blank rows (planTiles). Resolves null for normal images.
+  function tileImage(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        URL.revokeObjectURL(url);
+        if (!isTall(w, h)) { resolve(null); return; }
+        try {
+          var src = whiteCanvas(w, h);
+          src.ctx.drawImage(img, 0, 0, w, h);
+          var blank = blankRows(src.ctx, w, h);
+          var plan = planTiles(w, h, function (y) { return blank[y] === 1; });
+          var jobs = plan.map(function (t) {
+            var c = whiteCanvas(w, t.bottom - t.top);
+            c.ctx.drawImage(src.canvas, 0, t.top, w, t.bottom - t.top, 0, 0, w, t.bottom - t.top);
+            return canvasToJpeg(c.canvas, JPEG_QUALITY);
+          });
+          Promise.all(jobs).then(function (blobs) {
+            src.canvas.width = 0; src.canvas.height = 0;
+            resolve(blobs);
+          }, reject);
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
       img.src = url;
     });
   }
@@ -560,11 +773,13 @@
   }
 
   // POST one page image to the extraction API. Resolves the JSON, or null.
+  // opts: { url, timeoutMs, tile, tileCount } (tile = 1-based tile number).
   async function extractViaApi(blob, unit, opts) {
     opts = opts || {};
     var form = new FormData();
     var base = String((unit && unit.fileName) || 'page').replace(/\.[^.]+$/, '');
-    form.append('receipt', blob, base + '-p' + ((unit && unit.pageNumber) || 1) + '.jpg');
+    var tileTag = opts.tile && opts.tileCount > 1 ? '-t' + opts.tile : '';
+    form.append('receipt', blob, base + '-p' + ((unit && unit.pageNumber) || 1) + tileTag + '.jpg');
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, opts.timeoutMs || 60000) : null;
     try {
@@ -583,6 +798,14 @@
     if (typeof Tesseract === 'undefined') throw new Error('OCR library did not load');
     var result = await Tesseract.recognize(blob, 'eng');
     return (result && result.data && result.data.text) || '';
+  }
+
+  // makePageReader config for the browser (API first, tall images tiled).
+  function browserReaderConfig(extra) {
+    return assign({
+      api: function (blob, unit, tileInfo) { return extractViaApi(blob, unit, tileInfo); },
+      tile: tileImage
+    }, extra || {});
   }
 
   function browserDeps() {
@@ -694,6 +917,13 @@
   return {
     MAX_DIM: MAX_DIM,
     MAX_PIXELS: MAX_PIXELS,
+    TALL_RATIO: TALL_RATIO,
+    TALL_MAX_WIDTH: TALL_MAX_WIDTH,
+    isTall: isTall,
+    computeImageScale: computeImageScale,
+    planTiles: planTiles,
+    mergeTileExtractions: mergeTileExtractions,
+    stripQtyPrefix: stripQtyPrefix,
     EXTRACT_URL: EXTRACT_URL,
     isPdfFile: isPdfFile,
     isHeicFile: isHeicFile,
@@ -722,6 +952,8 @@
     prepareImage: prepareImage,
     convertHeic: convertHeic,
     extractViaApi: extractViaApi,
+    tileImage: tileImage,
+    browserReaderConfig: browserReaderConfig,
     tesseractText: tesseractText,
     browserDeps: browserDeps,
     mountStatus: mountStatus

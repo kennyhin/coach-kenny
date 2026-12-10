@@ -1,0 +1,72 @@
+{
+ "_note": "Fake Amazon order (sample data only). API responses in the extended contract shape (adjustments, is_order_summary, total_before_tax). Phone screenshot: one tall image, unit price + Qty only (amount empty).",
+ "file": "amazon-app-order-phone.png",
+ "pages": [
+  {
+   "page": 1,
+   "body": {
+    "vendor": "Amazon.com",
+    "date": "2026-12-03",
+    "items": [
+     {
+      "desc": "Sample Orange Training Cones, 9 inch, Set of 50",
+      "qty": "2",
+      "amount": "",
+      "unit_price": "12.99"
+     },
+     {
+      "desc": "Sample Coach Whistle with Lanyard (6 Pack)",
+      "qty": "1",
+      "amount": "",
+      "unit_price": "9.49"
+     },
+     {
+      "desc": "Sample Electrolyte Drink Mix, 30 Count",
+      "qty": "3",
+      "amount": "",
+      "unit_price": "6.00"
+     },
+     {
+      "desc": "Sample Mesh Equipment Bag, Large, Black",
+      "qty": "1",
+      "amount": "",
+      "unit_price": "19.99"
+     },
+     {
+      "desc": "Sample Digital Stopwatch, 4 Pack",
+      "qty": "4",
+      "amount": "",
+      "unit_price": "7.25"
+     }
+    ],
+    "adjustments": [
+     {
+      "desc": "Shipping & Handling",
+      "amount": "12.99",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Free Shipping",
+      "amount": "-12.99",
+      "kind": "shipping"
+     },
+     {
+      "desc": "Promotion Applied",
+      "amount": "-5.00",
+      "kind": "discount"
+     },
+     {
+      "desc": "Subscribe & Save discount",
+      "amount": "-0.90",
+      "kind": "discount"
+     }
+    ],
+    "is_order_summary": true,
+    "tax": "7.97",
+    "tax_line": "Estimated tax to be collected: $7.97",
+    "total_before_tax": "96.56",
+    "total": "104.53"
+   }
+  }
+ ]
+}
