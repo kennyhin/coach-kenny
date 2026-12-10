@@ -118,7 +118,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="assets/busy-button.js"></script>
 <script src="assets/form-pages.js"></script>
 <script src="assets/page-reader.js"></script>
@@ -461,9 +460,8 @@
 
   // ── Reading receipts ───────────────────────────────────────────────────────
   // Every uploaded file is split into pages (each PDF page, each photo; HEIC
-  // converted first) and every page is read: the AI reader first, Tesseract
-  // for that page if the AI can't. Up to 3 pages at once; items are merged
-  // back in upload / page order. No page limit.
+  // converted first) and every page is read by the AI reader only (no text-recognition fallback).
+  // Up to 3 pages are read at once and the items are merged back in upload / page order. No page limit.
   var PR = window.CKPageReader;
   var statusView = null;
   function statusUi() {
@@ -528,17 +526,10 @@
     }
   }
 
-  var tesseractPage = PR ? PR.oneAtATime(async function (blob) {
-    var parsed = parseReceiptText(await PR.tesseractText(blob));
-    if (!(parsed.items || []).length && !parsed.vendor) return null;
-    return extractionFromOcr(parsed);
-  }) : null;
-
   function pageReader() {
     // Tall phone screenshots are read in tiles inside one unit (PR.tileImage).
     return PR.makePageReader(PR.browserReaderConfig({
       fromApi: extractionFromClaude,
-      ocr: typeof Tesseract === 'undefined' ? null : tesseractPage,
       cache: PR.objectCache(STATE.ocrCache)
     }));
   }
@@ -598,14 +589,16 @@
 
   function showPassResult(pass) {
     var entries = PR.mergePassByFile(pass);     // successful pages, in page order, tagged by file
-    applyExtractions(entries);
+    // Nothing was read (e.g. the AI reader is down): leave whatever is already
+    // on the form alone instead of clearing it.
+    if (entries.length) applyExtractions(entries);
     var itemCount = (STATE.values['items'] || []).length;
     var failed = pass.failed;
     var ok = pass.pages.length - failed.length;
     var text;
     if (!ok) {
-      text = "Couldn't read " + (pass.pages.length > 1 ? 'these pages' : 'this receipt') +
-        ' — fill in manually on the next screens. All files will still be attached.';
+      text = "Couldn't read this receipt automatically, please enter the items by hand or try again later." +
+        ' Your files will still be attached.';
     } else {
       text = '✓ ' + PR.formatSummary(pass, STATE.values['_ocr_items'] ? itemCount : 0) +
         ' — review the store name and line items on the next screens.';
