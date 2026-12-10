@@ -646,6 +646,24 @@
     list.forEach(function (x, i) { x.rows = rowsByPage[i]; });
 
     var usesOrders = list.some(function (x) { return !!orderNumberOf(x.r); });
+    if (usesOrders) {
+      // An Amazon Business invoice prints an Order # on every item but has ONE invoice summary
+      // covering all of them: its total before tax equals ALL the file's rows, not one order's.
+      // That is a single receipt (file rule), not several orders.
+      var sums = list.filter(function (x) { return isSummaryPage(x.r); });
+      var tbs = {};
+      sums.forEach(function (x) { var c = shownCents(x.r.total_before_tax); tbs[c == null ? 'none' : c] = true; });
+      var tbKeys = Object.keys(tbs);
+      if (sums.length && tbKeys.length === 1 && tbKeys[0] !== 'none') {
+        var tb = Number(tbKeys[0]);
+        var all = 0;
+        list.forEach(function (x) {
+          x.rows.items.forEach(function (row) { var c = toCents(row.amount); if (c != null) all += c; });
+        });
+        adjustmentRows(sums[sums.length - 1].rows.adjustments).forEach(function (row) { all += row.cents; });
+        if (near(all, tb)) usesOrders = false;
+      }
+    }
     var groups = [];
     if (usesOrders) {
       var current = '', byOrder = {};

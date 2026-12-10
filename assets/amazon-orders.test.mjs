@@ -269,3 +269,21 @@ test('normalizeApiData carries order_number and continues_previous; qty from "N 
   assert.equal(n.items[1].continues_previous, true);
   assert.equal(PR.normalizeApiData({ order_number: 'N/A', items: [] }).order_number, '');
 });
+
+test('Amazon Business invoices: "Order #" on every item but ONE invoice summary stays a single receipt', () => {
+  const live = (n) => JSON.parse(readFileSync(new URL('./fixtures/amazon/live/' + n + '.json', import.meta.url), 'utf8')).pages;
+  for (const [name, total, tax] of [['bizinv2018', 3383, 203], ['hays', 43840, 0]]) {
+    const pages = live(name);
+    for (const perm of [pages, [...pages].reverse()]) {
+      const m = FP.mergeExtractionsByFile(perm.map((value, i) => ({ value: clone(value), fileIndex: 0, fileName: name + '.pdf', pageNumber: i + 1 })));
+      const rec = m.receipts[0];
+      assert.equal(rec.usesOrderNumbers, false, name);
+      assert.equal(rec.itemsCents, total, name);
+      assert.equal(m.items.filter((r) => /shipping/i.test(r.desc)).length <= 1, true, name + ': shipping row once');
+      assert.equal(rec.mismatch, false, name);
+      assert.deepEqual(FP.totalMismatchWarnings(m.receipts), [], name);
+      assert.equal(m.tax, '', name + ': pre-tax, nothing deducted');
+      assert.equal(rec.taxCents == null ? 0 : rec.taxCents, tax, name);
+    }
+  }
+});
