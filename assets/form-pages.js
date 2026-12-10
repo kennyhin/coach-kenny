@@ -338,6 +338,89 @@
     return out;
   }
 
+  // "$1,725.00" (thousands separators, for messages)
+  function formatDollarsGrouped(cents) {
+    var s = formatDollars(cents);
+    var m = s.match(/^(-?\$)(\d+)(\.\d\d)$/);
+    return m ? m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + m[3] : s;
+  }
+
+  // A tax / total that reads as zero or blank counts as "not shown".
+  function shownCents(v) {
+    var c = toCents(v);
+    return c == null || c === 0 ? null : c;
+  }
+
+  // Reimbursement merge, one receipt per uploaded FILE.
+  // pageResults: [{ value, fileIndex, fileName, pageNumber }] in page order
+  // (CKPageReader.mergePassByFile). A plain extraction (no `value`) is treated
+  // as its own one-page file, so older callers still work.
+  //  - vendor / date: first page that has them; items: every page, in order.
+  //  - tax: each file counts ONCE: the tax on the last page of that file that
+  //    shows one (blank / 0.00 = not shown). Separate files are added up.
+  //  - total: same rule (last printed total per file), added up across files.
+  //  - receipts[]: per-file numbers, with `mismatch` when the printed total
+  //    matches neither items, items - tax nor items + tax (1 cent tolerance).
+  function mergeExtractionsByFile(pageResults) {
+    var out = { vendor: '', date: '', items: [], tax: '', total: '', vendors: [], receipts: [] };
+    var byKey = {};
+    (pageResults || []).forEach(function (entry, i) {
+      if (!entry) return;
+      var wrapped = typeof entry === 'object' && 'value' in entry;
+      var r = wrapped ? entry.value : entry;
+      if (!r) return;
+      var key = wrapped && entry.fileIndex != null ? 'f' + entry.fileIndex
+        : wrapped && entry.fileKey ? 'k' + entry.fileKey : 'p' + i;
+      var rec = byKey[key];
+      if (!rec) {
+        rec = byKey[key] = {
+          fileIndex: wrapped && entry.fileIndex != null ? entry.fileIndex : i,
+          fileName: (wrapped && entry.fileName) || '',
+          taxCents: null, printedTotalCents: null, itemsCents: 0, itemCount: 0, mismatch: false
+        };
+        out.receipts.push(rec);
+      }
+      var v = String(r.vendor || '').trim();
+      if (v) {
+        if (!out.vendor) out.vendor = v;
+        if (out.vendors.indexOf(v) === -1) out.vendors.push(v);
+      }
+      if (!out.date && r.date) out.date = r.date;
+      (r.items || []).forEach(function (it) {
+        if (!it) return;
+        out.items.push(it);
+        var c = toCents(it.amount != null && !isBlank(it.amount) ? it.amount : it.total);
+        if (c != null) { rec.itemsCents += c; rec.itemCount++; }
+      });
+      var t = shownCents(r.tax);
+      if (t != null) rec.taxCents = t;            // later page wins
+      var tot = shownCents(r.total);
+      if (tot != null) rec.printedTotalCents = tot;
+    });
+    var taxSum = 0, hasTax = false, totalSum = 0, hasTotal = false;
+    out.receipts.forEach(function (rec) {
+      if (rec.taxCents != null) { taxSum += rec.taxCents; hasTax = true; }
+      if (rec.printedTotalCents != null) { totalSum += rec.printedTotalCents; hasTotal = true; }
+      if (rec.printedTotalCents != null && rec.itemCount) {
+        var p = rec.printedTotalCents, items = rec.itemsCents, tax = rec.taxCents || 0;
+        var near = function (x) { return Math.abs(p - x) <= 1; };
+        rec.mismatch = !(near(items) || near(items - tax) || near(items + tax));
+      }
+    });
+    if (hasTax) out.tax = formatCents(taxSum);
+    if (hasTotal) out.total = formatCents(totalSum);
+    return out;
+  }
+
+  // Messages for receipts whose printed total doesn't match their items.
+  function totalMismatchWarnings(receipts) {
+    return (receipts || []).filter(function (r) { return r && r.mismatch; }).map(function (r) {
+      var name = r.fileName || ('File ' + ((r.fileIndex || 0) + 1));
+      return 'Check: ' + name + ' prints a total of ' + formatDollarsGrouped(r.printedTotalCents) +
+        ', but its items add up to ' + formatDollarsGrouped(r.itemsCents) + '.';
+    });
+  }
+
   // ── pdf-lib helpers (dependencies passed in) ─────────────────────────────
   // Make a document with `count` copies of the template's first page.
   // Sheet 1 is the template document itself, so a one-sheet form is the same
@@ -459,6 +542,9 @@
     plural: plural,
     formatFileSize: formatFileSize,
     mergeExtractions: mergeExtractions,
+    mergeExtractionsByFile: mergeExtractionsByFile,
+    totalMismatchWarnings: totalMismatchWarnings,
+    formatDollarsGrouped: formatDollarsGrouped,
     createSheetDoc: createSheetDoc,
     drawFitted: drawFitted,
     drawPageLabel: drawPageLabel,

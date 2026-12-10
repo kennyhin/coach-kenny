@@ -135,6 +135,11 @@
   .totals-value { font-size: 15px; font-weight: 700; color: #fff; }
   .totals-value.primary { color: #8CC63F; font-size: 17px; }
   .totals-row input { width: 100px; text-align: right; padding: 8px 10px; font-size: 15px; }
+  .tax-note { font-size: 11px; color: #8CC63F; text-align: right; margin-top: -6px; }
+  .total-check { margin-top: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(245,158,11,0.45); background: rgba(245,158,11,0.10); color: #fbbf24; font-size: 12px; line-height: 1.4; display: flex; gap: 8px; align-items: flex-start; }
+  .total-check p { margin: 0; }
+  .total-check-msgs { flex: 1; }
+  .total-check-close { flex: none; border: 0; background: none; color: inherit; font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer; }
 
   .no-js-warning { background: #f59e0b; color: #000; padding: 10px 14px; border-radius: 10px; font-weight: 600; margin-bottom: 14px; display: none; }
 
@@ -608,7 +613,11 @@
   }
 
   function showPassResult(pass) {
-    var parsed = PR.mergePass(pass, FP.mergeExtractions);
+    // Purchase requests keep the original merge. Reimbursements treat each
+    // uploaded file as one receipt: its tax counts once, files add up.
+    var parsed = STATE.type === 'purchase'
+      ? PR.mergePass(pass, FP.mergeExtractions)
+      : PR.mergePassByFile(pass, FP.mergeExtractionsByFile);
     clearOcrValues();
     applyOcrResults(parsed);
     var summary = PR.formatSummary(pass, parsed.items.length);
@@ -633,6 +642,8 @@
     ['pr-vendor', 'pr-date', 'rr-date', 'rr-tax', 'items'].forEach(function (k) {
       if (STATE.values['_ocr_' + k]) { delete STATE.values[k]; delete STATE.values['_ocr_' + k]; }
     });
+    delete STATE.values['_ocr_total_warnings'];
+    delete STATE.values['_ocr_total_warnings_hidden'];
   }
 
   function normalizeDate(str) {
@@ -713,6 +724,8 @@
         STATE.values['_ocr_items'] = true;
       }
       if (parsed.tax) { STATE.values['rr-tax'] = parsed.tax; STATE.values['_ocr_rr-tax'] = true; }
+      var warnings = FP.totalMismatchWarnings(parsed.receipts);
+      if (warnings.length) STATE.values['_ocr_total_warnings'] = warnings;
     }
   }
 
@@ -870,10 +883,12 @@
         '<div class="totals-row"><span class="totals-label">Tax Paid (deduct)' + (STATE.values['_ocr_rr-tax'] ? ' <span class="label-auto">(auto)</span>' : '') + '</span>' +
         '<input type="number" step="0.01" data-field="rr-tax" placeholder="0.00"' +
         (STATE.values['rr-tax'] ? ' value="' + STATE.values['rr-tax'] + '"' : '') + '/></div>' +
+        '<div class="tax-note">Tax counted once per receipt.</div>' +
         '<div class="totals-row" style="border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;margin-top:2px">' +
         '<span class="totals-label">Reimbursable</span><span class="totals-value primary">$<span class="total-val">0.00</span></span></div>';
     }
     box.appendChild(totBox);
+    if (formType !== 'purchase') appendTotalCheck(box);
     area.appendChild(box);
 
     setTimeout(function () {
@@ -887,6 +902,35 @@
       });
       recalcTotals(container, formType);
     }, 0);
+  }
+
+  // Printed total vs items, per uploaded file, from the values that were read.
+  // Only a heads-up: it never blocks Next. Hidden once dismissed.
+  function appendTotalCheck(box) {
+    var warnings = STATE.values['_ocr_total_warnings'];
+    if (!warnings || !warnings.length || STATE.values['_ocr_total_warnings_hidden']) return;
+    var note = document.createElement('div');
+    note.className = 'total-check';
+    note.setAttribute('role', 'status');
+    var msgs = document.createElement('div');
+    msgs.className = 'total-check-msgs';
+    warnings.forEach(function (w) {
+      var p = document.createElement('p');
+      p.textContent = w;
+      msgs.appendChild(p);
+    });
+    note.appendChild(msgs);
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'total-check-close';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.textContent = '×';
+    close.onclick = function () {
+      STATE.values['_ocr_total_warnings_hidden'] = true;
+      note.remove();
+    };
+    note.appendChild(close);
+    box.appendChild(note);
   }
 
   // ── Build fields step ──────────────────────────────────────────────────────
