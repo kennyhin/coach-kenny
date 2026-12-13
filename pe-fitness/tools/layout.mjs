@@ -72,7 +72,7 @@ ${DOCS.map(([f, t, u]) => `            <li><a href="${up}official/${f}">${esc(t)
  *         hero: html (inside .hero-board), heroTall: bool, omitHero: bool, bodyClass: string,
  *         body: html, extraScripts: string[], footerNote, header comment }
  */
-export function page({ title, desc, current, urlPath, up = '', hero, heroTall = false, omitHero = false, bodyClass = '', body, comment, extraScripts = [], footerNote }) {
+export function page({ title, desc, ogTitle = title.replace(' — SLAM PE — ', ' — '), ogDesc = desc.replace(' at SLAM, ', ', '), current, urlPath, up = '', hero, heroTall = false, omitHero = false, bodyClass = '', body, comment, extraScripts = [], footerNote }) {
   if (typeof urlPath !== 'string') throw new Error('page(): urlPath is required (used for canonical + og:url)');
   const pageUrl = 'https://coachkenny.org/pe-fitness/' + urlPath;
   const ogImg = 'https://coachkenny.org/og/og-pe-fitness.jpg';
@@ -98,16 +98,16 @@ export function page({ title, desc, current, urlPath, up = '', hero, heroTall = 
   <link rel="canonical" href="${pageUrl}" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Coach Kenny" />
-  <meta property="og:title" content="${esc(title)}" />
-  <meta property="og:description" content="${esc(desc)}" />
+  <meta property="og:title" content="${esc(ogTitle)}" />
+  <meta property="og:description" content="${esc(ogDesc)}" />
   <meta property="og:url" content="${pageUrl}" />
   <meta property="og:image" content="${ogImg}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Presidential Fitness Test at SLAM Nevada, with the bull-head logo" />
+  <meta property="og:image:alt" content="Presidential Fitness Test by Coach Kenny, with the CK badge on a dark basketball court" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${esc(title)}" />
-  <meta name="twitter:description" content="${esc(desc)}" />
+  <meta name="twitter:title" content="${esc(ogTitle)}" />
+  <meta name="twitter:description" content="${esc(ogDesc)}" />
   <meta name="twitter:image" content="${ogImg}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="${up}../favicon.png" />
