@@ -21,7 +21,7 @@
     {
       "kind": "shot",
       "act": "intro",
-      "img": "follow-along.png",
+      "img": "follow-along.webp",
       "eyebrow": "Open the app",
       "title": "Scan to open reservations",
       "lede": "",
@@ -49,7 +49,7 @@
       "persona": "Teacher / Staff"
     },
     {
-      "kind": "shot", "act": "teacher", "img": "01-signin.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "01-signin.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 1", "title": "Sign in",
       "lede": "Go to slamnvreserve.org. Leave \"Sign in as\" on Staff Teacher, type your school email, and press Confirm Email.",
       "steps": [
@@ -58,7 +58,7 @@
       "note": "Bookmark it: slamnvreserve.org"
     },
     {
-      "kind": "shot", "act": "teacher", "img": "02-calendar.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "02-calendar.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 2", "title": "Check what is already booked",
       "lede": "The calendar opens first on purpose — look before you request, and you will avoid most conflicts.",
       "steps": [
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "03-step1.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "03-step1.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 3", "title": "Tell it who you are",
       "lede": "Your name, then your building — and the building opens up to show every role in it.",
       "steps": [
@@ -76,7 +76,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "04-step2.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "04-step2.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 4", "title": "Say what it is for",
       "lede": "Keep it short — this text becomes the calendar event title everyone else sees.",
       "steps": [
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "05-step3.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "05-step3.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 5", "title": "Choose the space",
       "lede": "One space per request. Need the Cafegym and the Turf on the same day? Submit two requests.",
       "steps": [
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "06-step4.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "06-step4.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 6", "title": "Add your dates and times",
       "lede": "One request can carry as many dates as you need — add them one at a time and they stack up in a list.",
       "steps": [
@@ -103,7 +103,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "07-step5.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "07-step5.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 7", "title": "Review, then submit",
       "lede": "Last look before it goes to the approver. The preview card on the right has been tracking along the whole time.",
       "steps": [
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "08-done.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "08-done.webp", "persona": "Teacher / Staff",
       "eyebrow": "Done", "title": "Submitted — now it is pending",
       "lede": "You are finished. Two emails go out immediately: a confirmation to you, and a notification to the approver.",
       "steps": [
@@ -128,12 +128,12 @@
       "persona": "Coach"
     },
     {
-      "kind": "shot", "act": "coach", "img": "09-coach1.jpg", "persona": "Coach",
+      "kind": "shot", "act": "coach", "img": "09-coach1.webp", "persona": "Coach",
       "eyebrow": "Step 1", "title": "Choose Coach",
       "lede": "Coach sits alongside the three buildings. Pick it and the rest of the form switches into season mode."
     },
     {
-      "kind": "shot", "act": "coach", "img": "10-coach2.jpg", "persona": "Coach",
+      "kind": "shot", "act": "coach", "img": "10-coach2.webp", "persona": "Coach",
       "eyebrow": "Step 2", "title": "Practice or Banquet",
       "lede": "Coaches get two booking types instead of a free-text purpose box.",
       "steps": [
@@ -142,7 +142,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "coach", "img": "11-coach4.jpg", "persona": "Coach",
+      "kind": "shot", "act": "coach", "img": "11-coach4.webp", "persona": "Coach",
       "eyebrow": "Step 3", "title": "Describe the pattern once",
       "lede": "This is the part that saves the most time. Pick your days, set the times, give it a season, and press Generate.",
       "steps": [
@@ -153,7 +153,7 @@
       "note": "Six dates from four taps — and you can still delete any single one"
     },
     {
-      "kind": "shot", "act": "coach", "img": "12-coach5.jpg", "persona": "Coach",
+      "kind": "shot", "act": "coach", "img": "12-coach5.webp", "persona": "Coach",
       "eyebrow": "Step 4", "title": "One request, every date",
       "lede": "The whole season submits together and stays grouped for the approver, who can clear it in one action.",
       "steps": [
@@ -168,7 +168,7 @@
       "persona": "Administrator"
     },
     {
-      "kind": "shot", "act": "admin", "img": "13-adminlogin.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "13-adminlogin.webp", "persona": "Administrator",
       "eyebrow": "Step 1", "title": "Sign in as Staff Admin",
       "lede": "Same login screen as everyone else — switch \"Sign in as\" to Staff Admin and a password field appears.",
       "steps": [
@@ -177,7 +177,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "admin", "img": "14-dashboard.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "14-dashboard.webp", "persona": "Administrator",
       "eyebrow": "Step 2", "title": "See everything at a glance",
       "lede": "Four counts across the top, then the queue. Conflicts are sorted to the front because they need a decision.",
       "steps": [
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "admin", "img": "15-group.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "15-group.webp", "persona": "Administrator",
       "eyebrow": "Step 3", "title": "Clear a whole season at once",
       "lede": "Expand a coach season and you can approve every clear date in one press, or cherry-pick with checkboxes.",
       "steps": [
@@ -196,7 +196,7 @@
       "note": "Denying in bulk asks once for a reason and sends it on every date"
     },
     {
-      "kind": "shot", "act": "admin", "img": "16-detail.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "16-detail.webp", "persona": "Administrator",
       "eyebrow": "Step 4", "title": "Look at a conflict properly",
       "lede": "Press Review on any request and you get the details next to a live calendar for that space.",
       "steps": [
@@ -205,7 +205,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "admin", "img": "17-deny.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "17-deny.webp", "persona": "Administrator",
       "eyebrow": "Step 5", "title": "Deny with a reason",
       "lede": "A reason is required, and it goes to the teacher word for word — so write something they can act on.",
       "steps": [
@@ -214,7 +214,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "admin", "img": "18-success.jpg", "persona": "Administrator",
+      "kind": "shot", "act": "admin", "img": "18-success.webp", "persona": "Administrator",
       "eyebrow": "Step 6", "title": "Approved — and it is on the calendar",
       "lede": "Approving is the moment the booking becomes real. Everything after this is automatic.",
       "steps": [

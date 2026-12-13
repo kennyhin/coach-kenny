@@ -33,6 +33,7 @@ const html = page({
   title: 'Presidential Fitness Leaderboards · PE',
   desc: 'Grades 3–5 Presidential Fitness leaderboards, grouped by official category and by age on test day. First name and last initial only.',
   current: 'leaderboards',
+  urlPath: 'leaderboards.html',
   omitHero: true,
   bodyClass: 'mile-lb-page',
   body,

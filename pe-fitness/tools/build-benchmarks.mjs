@@ -178,7 +178,7 @@ const hero = `<p class="eyebrow">${eyebrow}</p>
 writeFileSync(path.join(SECTION, 'benchmarks.html'), page({
   title: 'Benchmarks — Presidential Fitness — Coach Kenny',
   desc: 'Official Presidential Physical Fitness Test targets by age and sex, Presidential and National awards.',
-  current: 'benchmarks', up: '', hero, body,
+  current: 'benchmarks', up: '', urlPath: 'benchmarks.html', hero, body,
   comment: `pe-fitness/benchmarks.html — official Presidential & National targets by age and sex.
 Data: tools/source/benchmarks.csv (whitehouse.gov/fitness + Presidential Award PDF, Nov 14, 2026).
 Design: design-spec.md § 3 + § THEME → Tables; mockup design/benchmarks.html.`,

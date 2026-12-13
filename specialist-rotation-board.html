@@ -3,7 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Specialist Rotation Board</title>
+<title>Specialist Rotation Board — SLAM Nevada</title>
+<meta name="description" content="See which specials each grade has today and all week, who is on duty, and the K–2 8-day rotation. You can download a PDF to print or share.">
+<link rel="canonical" href="https://coachkenny.org/specialist-rotation-board.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Coach Kenny" />
+<meta property="og:title" content="Specialist Rotation Board — SLAM Nevada" />
+<meta property="og:description" content="See which specials each grade has today and all week, who is on duty, and the K–2 8-day rotation. You can download a PDF to print or share." />
+<meta property="og:url" content="https://coachkenny.org/specialist-rotation-board.html" />
+<meta property="og:image" content="https://coachkenny.org/og/og-rotation-board.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Specialist Rotation Board for SLAM Nevada, with the bull-head logo" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Specialist Rotation Board — SLAM Nevada" />
+<meta name="twitter:description" content="See which specials each grade has today and all week, who is on duty, and the K–2 8-day rotation. You can download a PDF to print or share." />
+<meta name="twitter:image" content="https://coachkenny.org/og/og-rotation-board.jpg" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <!-- PDF generation: builds real, downloadable PDF files entirely in the visitor's browser.
@@ -13,7 +31,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/5.0.8/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{
-  --ink:#231f20;--ink-2:#4b4647;--ink-3:#7a7576;
+  --ink:#231f20;--ink-2:#4b4647;--ink-3:#625d5e;
   --bg:#efece8;--surface:#fff;
   --line:#d9d4ce;
   --navy:#0a2b4d;--navy-tint:#e7edf3;
@@ -41,6 +59,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .top .brand{order:1}
 .top .rollcall{order:2;margin-left:auto}
 .top .modes{order:3;flex:1 1 100%;margin:0}
+.vh-h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .brand{display:flex;align-items:center;gap:10px;min-height:var(--tap);min-width:var(--tap);color:#fff}
 .brand img{width:32px;height:32px;border-radius:8px;flex:none;background:#fff}
 .brand .name{font:800 14px/1.15 "Montserrat",Arial,sans-serif}
@@ -85,8 +104,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .sec-label::before,.sec-label::after{content:"";flex:1;height:1px;background:var(--line)}
 .glance-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:20px}
 .gcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px 14px 8px;min-width:0}
-.gcard h3{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;font-weight:800}
-.gcard h3 .tm{font:700 13px/1 "Open Sans",Arial,sans-serif;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.gcard h2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;font-weight:800}
+.gcard h2 .tm{font:700 13px/1 "Open Sans",Arial,sans-serif;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .gcard .grow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;min-height:var(--row);min-width:0;border-bottom:1px solid var(--line)}
 .gcard .grow:last-child{border-bottom:0}
 .gcard .tname{font-weight:700;font-size:14px;min-width:0;overflow-wrap:anywhere}
@@ -135,7 +154,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .spec-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:76px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent,var(--navy));border-radius:var(--r);text-align:left;transition:border-color .15s ease,box-shadow .15s ease}
 .spec-card:hover{border-color:var(--navy);border-left-color:var(--accent,var(--navy));box-shadow:0 2px 8px rgba(10,43,77,.08)}
 .spec-card .card-text{min-width:0}
-.spec-card h3{font-size:16px;font-weight:800;color:var(--ink)}
+.spec-card h2{font-size:16px;font-weight:800;color:var(--ink)}
 .spec-card .subj{margin-top:2px;font-size:13px;font-weight:600;color:var(--ink-2)}
 .spec-card .card-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
 .empty-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px 20px;text-align:center;color:var(--ink-2);font-weight:600}
@@ -217,9 +236,10 @@ table.board .empty-cell{color:var(--ink-3)}
 </style>
 </head>
 <body>
+<h1 class="vh-h1">Specialist Rotation Board</h1>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#glance" aria-label="Rotation Board — Specials">
+    <a class="brand" href="#glance">
       <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none'%3E%3Cpath fill='%23FFFFFF' d='M 44 25.5 H 156 A 18.5 18.5 0 0 1 174.5 44 V 156 A 18.5 18.5 0 0 1 156 174.5 H 44 A 18.5 18.5 0 0 1 25.5 156 V 44 A 18.5 18.5 0 0 1 44 25.5 Z'/%3E%3Cpath fill='%23EE2526' fill-rule='evenodd' d='M 44 0 H 156 A 44 44 0 0 1 200 44 V 156 A 44 44 0 0 1 156 200 H 44 A 44 44 0 0 1 0 156 V 44 A 44 44 0 0 1 44 0 Z M 44 25.5 H 156 A 18.5 18.5 0 0 1 174.5 44 V 156 A 18.5 18.5 0 0 1 156 174.5 H 44 A 18.5 18.5 0 0 1 25.5 156 V 44 A 18.5 18.5 0 0 1 44 25.5 Z'/%3E%3Cpath fill='%230A2B4D' fill-rule='evenodd' d='M 34.5 164.5 L 89 33.5 L 111 33.5 L 165.5 164.5 L 138.423 164.5 L 128.068 139.61 L 71.932 139.61 L 61.577 164.5 Z M 81.085 117.61 L 118.915 117.61 L 100 72.144 Z'/%3E%3C/svg%3E" alt="" width="32" height="32">
       <span><span class="name">Rotation Board</span><span class="sub">Specials</span></span>
     </a>
@@ -819,7 +839,7 @@ function overviewHtml(){
   specialists.forEach(s=>{
     const ink = specInk(s.id);
     html += `<button type="button" class="spec-card" style="--accent:${ink}" data-id="${s.id}">
-      <div class="card-text"><h3>${s.name}</h3><div class="subj">${s.subject}</div></div>
+      <div class="card-text"><h2>${s.name}</h2><div class="subj">${s.subject}</div></div>
       <img class="card-avatar" src="${portraitSrc(s.id)}" alt="${s.name}" width="48" height="48">
     </button>`;
   });
@@ -945,7 +965,7 @@ function glanceGradeCard(gradeKey, band, timeLabel, k2day, weekdayFull, isSchool
       rows += `<div class="grow"><span class="tname">${t.name}</span><span class="what" style="color:${ink}">${chipHtml(code, ink)}${spec.name}</span></div>`;
     });
   }
-  return `<article class="gcard"><h3>${GRADE_LABELS[gradeKey]}<span class="tm">${timeLabel}</span></h3>${rows}</article>`;
+  return `<article class="gcard"><h2>${GRADE_LABELS[gradeKey]}<span class="tm">${timeLabel}</span></h2>${rows}</article>`;
 }
 function glanceHtml(){
   const info = calFor(selectedDate);

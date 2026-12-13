@@ -118,7 +118,7 @@ function lessonPage(L, i) {
   return page({
     title: `${L.title} — Presidential Fitness — Coach Kenny`,
     desc: `${k2 ? 'K–2 preview' : 'Grades 3–5'} PE, ${L.whenLabel}: ${L.summary}`,
-    current: 'lessons', up, hero, body: bodyHtml,
+    current: 'lessons', up, urlPath: 'lessons/' + L.slug + '.html', hero, body: bodyHtml,
     comment: `pe-fitness/lessons/${L.slug}.html — neutral-voice summary of lesson ${L.order} of 16 (${L.band}, ${L.when}).
 Data: tools/source/family-lessons.mjs ("${L.slug}"); order/When from tools/source/lessons/index.md.
 Design: design-spec.md § 5 Lesson page (teacher-only blocks removed; neutral voice, Nov 14).`,
@@ -178,7 +178,7 @@ function lessonsIndex() {
   return page({
     title: 'Lessons — Presidential Fitness — Coach Kenny',
     desc: 'What we learn in PE for the Presidential Fitness Test, class by class: grades 3–5 practice and test days, and the K–2 fun preview.',
-    current: 'lessons', up, hero, body,
+    current: 'lessons', up, urlPath: 'lessons/index.html', hero, body,
     comment: `pe-fitness/lessons/index.html — neutral-voice list of the 16 lessons, grouped as in the source index.
 Data: order/When from tools/source/lessons/index.md; titles + summaries from tools/source/family-lessons.mjs.
 Design: design-spec.md § 4 Lessons list; design-direction.md "Lesson cards".`,
@@ -266,7 +266,7 @@ function rollout() {
   return page({
     title: 'Timeline — Presidential Fitness — Coach Kenny',
     desc: 'When the Presidential Fitness Test happens at SLAM, who takes part, what each event looks like and how to get ready.',
-    current: 'rollout', up, hero, body,
+    current: 'rollout', up, urlPath: 'rollout.html', hero, body,
     comment: `pe-fitness/rollout.html — neutral-voice "Timeline": who takes part, when, the six events, practice at home, after testing.
 Data: copy written in tools/build-lessons.mjs rollout(), based on tools/source/rollout-plan.md (planned dates).
 Design: design-spec.md § 6 Rollout plan; design-direction.md "Rollout timeline". Private teacher-tool card removed for the public page.`,

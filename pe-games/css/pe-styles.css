@@ -427,7 +427,7 @@ footer {
   padding: 24px 32px;
   text-align: center;
   font-size: 12px;
-  color: var(--fg-dim);
+  color: var(--fg-muted);
 }
 
 /* ============ RESPONSIVE ============ */
@@ -444,3 +444,6 @@ footer {
   .filter-row { gap: 6px; }
   .filter-chip { padding: 6px 12px; font-size: 11px; }
 }
+
+/* Section titles on game pages are h2 (so headings go h1 to h2), sized like the h3 they replaced. */
+.detail-section h2 { font-size: 1.17em; }

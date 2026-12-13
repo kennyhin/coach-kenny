@@ -68,10 +68,14 @@ ${DOCS.map(([f, t, u]) => `            <li><a href="${up}official/${f}">${esc(t)
 /**
  * Full page wrapper.
  * opts: { title, desc, current: 'overview'|'benchmarks'|'leaderboards'|'lessons'|'rollout', up: '' | '../',
+ *         urlPath: path under /pe-fitness/ for the canonical URL ('' = section home, 'lessons/x.html'),
  *         hero: html (inside .hero-board), heroTall: bool, omitHero: bool, bodyClass: string,
  *         body: html, extraScripts: string[], footerNote, header comment }
  */
-export function page({ title, desc, current, up = '', hero, heroTall = false, omitHero = false, bodyClass = '', body, comment, extraScripts = [], footerNote }) {
+export function page({ title, desc, current, urlPath, up = '', hero, heroTall = false, omitHero = false, bodyClass = '', body, comment, extraScripts = [], footerNote }) {
+  if (typeof urlPath !== 'string') throw new Error('page(): urlPath is required (used for canonical + og:url)');
+  const pageUrl = 'https://coachkenny.org/pe-fitness/' + urlPath;
+  const ogImg = 'https://coachkenny.org/og/og-pe-fitness.jpg';
   const nav = [
     ['overview', 'Overview', `${up}index.html`],
     ['benchmarks', 'Benchmarks', `${up}benchmarks.html`],
@@ -91,7 +95,23 @@ export function page({ title, desc, current, up = '', hero, heroTall = false, om
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}" />
+  <link rel="canonical" href="${pageUrl}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Coach Kenny" />
+  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:description" content="${esc(desc)}" />
+  <meta property="og:url" content="${pageUrl}" />
+  <meta property="og:image" content="${ogImg}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Presidential Fitness Test at SLAM Nevada, with the bull-head logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${esc(title)}" />
+  <meta name="twitter:description" content="${esc(desc)}" />
+  <meta name="twitter:image" content="${ogImg}" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="${up}../favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- THEME fonts (type update Nov 14): Montserrat 700–900 (headings + UI), Open Sans (body), Anton only for big benchmark figures -->
@@ -119,7 +139,7 @@ export function page({ title, desc, current, up = '', hero, heroTall = false, om
     ${omitHero ? '' : `<div class="wrap">
       <div class="hero-stack">
         <section class="hero-board${heroTall ? ' tall' : ''}">
-          <img class="hero-logo" src="${up}img/slam-script-green-nevada.png" alt="SLAM! Nevada logo" width="120" height="82" />
+          <img class="hero-logo" src="/media/brand/slam-script-green-nevada-240.webp" srcset="/media/brand/slam-script-green-nevada-120.webp 1x, /media/brand/slam-script-green-nevada-240.webp 2x" alt="SLAM! Nevada logo" width="120" height="82" />
           ${hero.trim()}
         </section>
         <div class="pf-stripe" aria-hidden="true"></div>

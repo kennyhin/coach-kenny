@@ -3,25 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Resource Hub — tools and resources for teachers and staff</title>
+  <title>Coach Kenny Resource Hub — tools and resources for teachers and staff</title>
   <meta name="description" content="A hub of school resources and tools for teachers and staff: athletics, scheduling, space reservations, PE fitness, reimbursements and purchase requests." />
   <meta name="theme-color" content="#07090d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Resource Hub" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://coachkenny.org/" />
-  <meta property="og:title" content="Resource Hub — tools and resources for teachers and staff" />
-  <meta property="og:description" content="A hub of school resources and tools for teachers and staff." />
-  <meta name="twitter:card" content="summary" />
   <link rel="canonical" href="https://coachkenny.org/" />
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Coach Kenny" />
+  <meta property="og:title" content="Coach Kenny Resource Hub — tools and resources for teachers and staff" />
+  <meta property="og:description" content="A hub of school resources and tools for teachers and staff: athletics, scheduling, space reservations, PE fitness, reimbursements and purchase requests." />
+  <meta property="og:url" content="https://coachkenny.org/" />
+  <meta property="og:image" content="https://coachkenny.org/og/og-home.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Coach Kenny Resource Hub, with the SLAM Nevada bull-head logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Coach Kenny Resource Hub — tools and resources for teachers and staff" />
+  <meta name="twitter:description" content="A hub of school resources and tools for teachers and staff: athletics, scheduling, space reservations, PE fitness, reimbursements and purchase requests." />
+  <meta name="twitter:image" content="https://coachkenny.org/og/og-home.jpg" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="preload" as="image" href="/media/depth/gym-1080.webp" type="image/webp" media="(max-width: 639px)" fetchpriority="high" />
   <link rel="preload" as="image" href="/media/depth/gym-1920.webp" type="image/webp" media="(min-width: 640px)" fetchpriority="high" />
   <link rel="preload" as="image" href="/media/depth/ball-0-400.webp" type="image/webp" media="(max-width: 639px)" />
-  <link rel="preload" as="image" href="/media/depth/ball-0-720.webp" type="image/webp" media="(min-width: 640px)" />
+  <link rel="preload" as="image" imagesrcset="/media/depth/ball-0-480.webp 1x, /media/depth/ball-0-720.webp 1.5x" type="image/webp" media="(min-width: 640px)" />
   <!-- Motion mode is opted into before first paint; without JS (or with reduced motion / Save-Data) the page stays static -->
   <script>
     (function (d) {
@@ -614,7 +623,7 @@
   <!-- ============================ NAV ============================ -->
   <header class="site-nav" id="site-nav">
     <nav class="wrap nav-inner" aria-label="Primary">
-      <a href="#top" class="wordmark" aria-label="Resource Hub, back to top">
+      <a href="#top" class="wordmark" aria-label="CK Resource Hub, back to top">
         <span class="wordmark-mark" aria-hidden="true">CK</span>
         Resource Hub
       </a>
@@ -649,10 +658,10 @@
           <div class="hl hl-beam"></div>
           <div class="hl hl-glow"></div>
           <div class="hl hl-rings"><i></i><i></i><i></i></div>
-          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" width="560" height="462" alt="" decoding="async" />
+          <img class="hl hl-hoop" src="/media/depth/hoop-560.webp" srcset="/media/depth/hoop-300.webp 300w, /media/depth/hoop-420.webp 420w, /media/depth/hoop-560.webp 560w" sizes="(max-width: 639px) 128px, 22vw" width="560" height="462" alt="" decoding="async" />
           <picture>
             <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
-            <img class="hl hl-ball-static" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+            <img class="hl hl-ball-static" src="/media/depth/ball-0-720.webp" srcset="/media/depth/ball-0-480.webp 1x, /media/depth/ball-0-720.webp 1.5x" width="720" height="720" alt="" decoding="async" />
           </picture>
         </div>
         <div class="hero-overlay" aria-hidden="true"></div>
@@ -774,7 +783,7 @@
 
           <!-- Space Reservations -->
           <li class="card reveal">
-            <a href="https://kennyhin.github.io/slam-space-reservations" target="_blank" rel="noopener" class="card-head">
+            <a href="https://www.slamnvreserve.org/" target="_blank" rel="noopener" class="card-head">
               <span class="card-icon violet" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>
               <h3 class="card-title">Space Reservations</h3>
               <span class="card-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ur"/></svg></span>
@@ -956,7 +965,7 @@
       <span class="ball-spin">
         <picture>
           <source media="(max-width: 639px)" srcset="/media/depth/ball-0-400.webp" width="400" height="400" />
-          <img class="bf bf0" src="/media/depth/ball-0-720.webp" width="720" height="720" alt="" decoding="async" />
+          <img class="bf bf0" src="/media/depth/ball-0-720.webp" srcset="/media/depth/ball-0-480.webp 1x, /media/depth/ball-0-720.webp 1.5x" width="720" height="720" alt="" decoding="async" />
         </picture>
         <img class="bf" data-frame="1" width="720" height="720" alt="" decoding="async" />
         <img class="bf" data-frame="2" width="720" height="720" alt="" decoding="async" />
@@ -1404,7 +1413,8 @@
       function loadSeq() {
         if (seqAsked || !ready || !on) return;
         seqAsked = true;
-        var size = /-400\.webp/.test(frames[0].currentSrc || frames[0].src) ? '400' : '720';
+        var cur = frames[0].currentSrc || frames[0].src;
+        var size = /-400\.webp/.test(cur) ? '400' : /-480\.webp/.test(cur) ? '480' : '720';
         var go = function () {
           Promise.all(frames.slice(1).map(function (img) {
             img.src = '/media/depth/ball-' + img.getAttribute('data-frame') + '-' + size + '.webp';

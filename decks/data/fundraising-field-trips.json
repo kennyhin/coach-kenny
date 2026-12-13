@@ -22,7 +22,7 @@
     {
       "kind": "shot",
       "act": "intro",
-      "img": "follow-along.png",
+      "img": "follow-along.webp",
       "eyebrow": "Open the app",
       "title": "Scan to open the request form",
       "lede": "",
@@ -75,7 +75,7 @@
       "persona": "Teacher / Staff"
     },
     {
-      "kind": "shot", "act": "teacher", "img": "01-intro.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "01-intro.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 1", "title": "Getting started",
       "lede": "Your name, your school email, your grade or group &mdash; then pick which kind of request this is.",
       "steps": [
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "03-fieldtrip-sel.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "03-fieldtrip-sel.webp", "persona": "Teacher / Staff",
       "eyebrow": "Step 1", "title": "Pick Field Trip and it warns you early",
       "lede": "Choosing Field Trip pops a banner right away so the paperwork is never a surprise at the end.",
       "steps": [
@@ -93,7 +93,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "04-fundraising.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "04-fundraising.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path A", "title": "Fundraising details",
       "lede": "Covers fundraisers and use of space. Tell it what you are running, when, and where.",
       "steps": [
@@ -103,7 +103,7 @@
       "note": "Main Gym does not go through this form. Email Mike Cofer directly."
     },
     {
-      "kind": "shot", "act": "teacher", "img": "05-financial.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "05-financial.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path A", "title": "Money and vendors",
       "lede": "What you are charging, what the activity involves, and whether anyone from outside is running it.",
       "steps": [
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "06-triptype.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "06-triptype.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path B", "title": "Local or overnight",
       "lede": "The single most important answer on a field trip &mdash; it changes your deadline and how much paperwork you owe.",
       "steps": [
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "08-tripdetails.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "08-tripdetails.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path B", "title": "The pre-approval checklist",
       "lede": "Read it in the form before you submit; a copy arrives by email.",
       "steps": [
@@ -133,7 +133,7 @@
       "note": ""
     },
     {
-      "kind": "shot", "act": "teacher", "img": "09-transport.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "09-transport.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path B", "title": "How you are getting there",
       "lede": "Pick the method and the form asks only for that method&rsquo;s paperwork.",
       "steps": [
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "10-hotel.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "10-hotel.webp", "persona": "Teacher / Staff",
       "eyebrow": "Path B", "title": "Hotel and rooming",
       "lede": "This step only exists if you said overnight.",
       "steps": [
@@ -153,7 +153,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "11-agreement.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "11-agreement.webp", "persona": "Teacher / Staff",
       "eyebrow": "Last step", "title": "The agreement",
       "lede": "One acknowledgement before you submit, on every request type.",
       "steps": [
@@ -161,7 +161,7 @@
       ]
     },
     {
-      "kind": "shot", "act": "teacher", "img": "12-success.jpg", "persona": "Teacher / Staff",
+      "kind": "shot", "act": "teacher", "img": "12-success.webp", "persona": "Teacher / Staff",
       "eyebrow": "Submitted", "title": "What happens the second you submit",
       "lede": "All of this is automatic. You do not have to email anybody to tell them it is there.",
       "steps": [

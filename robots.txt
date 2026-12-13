@@ -3,3 +3,5 @@ Disallow: /memory-wiki/
 Disallow: /fantasy/
 Disallow: /fantasy-draft/
 Disallow: /bible-study/transcriber/
+
+Sitemap: https://coachkenny.org/sitemap.xml

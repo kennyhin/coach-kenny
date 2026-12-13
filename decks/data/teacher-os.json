@@ -97,7 +97,7 @@
     {
       "kind": "shot",
       "act": "intro",
-      "img": "follow-along.png",
+      "img": "follow-along.webp",
       "eyebrow": "Open the app",
       "title": "Scan to open the teacher app",
       "lede": "",
@@ -120,7 +120,7 @@
     {
       "kind": "shot",
       "act": "intro",
-      "img": "01-login.jpg",
+      "img": "01-login.webp",
       "eyebrow": "Step 1",
       "title": "Sign in",
       "lede": "",
@@ -142,7 +142,7 @@
     {
       "kind": "shot",
       "act": "mark",
-      "img": "02-grid.jpg",
+      "img": "02-grid.webp",
       "eyebrow": "The screen",
       "title": "Choose the week and mark exceptions",
       "lede": "",
@@ -169,7 +169,7 @@
     {
       "kind": "shot",
       "act": "mark",
-      "img": "03-reason.jpg",
+      "img": "03-reason.webp",
       "eyebrow": "Marking a problem",
       "title": "Flag the issue and write the reason",
       "lede": "",
@@ -221,7 +221,7 @@
     {
       "kind": "shot",
       "act": "goal",
-      "img": "05-goal.jpg",
+      "img": "05-goal.webp",
       "eyebrow": "Top of your screen",
       "title": "The Home Run goal",
       "lede": "Students earn the home runs. Teachers win when the school hits the goal.",
