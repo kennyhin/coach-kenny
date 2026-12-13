@@ -139,7 +139,7 @@ ${officialDocs('')}
 writeFileSync(path.join(SECTION, 'index.html'), page({
   title: 'Presidential Fitness Test — SLAM PE — Coach Kenny',
   desc: 'The Presidential Fitness Test at SLAM, explained for everyone: who takes part, the 3 categories, what the awards mean, and when it happens.',
-  current: 'overview', up: '', hero, heroTall: true, body,
+  current: 'overview', up: '', urlPath: '', hero, heroTall: true, body,
   comment: `pe-fitness/index.html — Presidential Fitness section overview (neutral voice, Nov 14 rewrite).
 Data: award rules from tools/source/benchmarks.md (paraphrased); dates from tools/source/rollout-plan.md.
 Design: design-spec.md § 2 Overview + § THEME; mockup design/overview.html.`,

@@ -118,7 +118,7 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.step-label.pending { color: var(--gray-400); }
+.step-label.pending { color: var(--gray-500); }
 .step-label.active { color: var(--slam-red); }
 .step-label.done { color: var(--slam-green); }
 .step-line {
@@ -173,7 +173,7 @@ html, body {
 }
 .card-sub {
   font-size: 0.75rem;
-  color: var(--gray-400);
+  color: var(--gray-500);
   margin-top: 4px;
   margin-bottom: 20px;
 }
@@ -211,7 +211,7 @@ html, body {
 }
 .upload-sub {
   font-size: 0.75rem;
-  color: var(--gray-400);
+  color: var(--gray-500);
   margin-top: 4px;
 }
 
@@ -633,4 +633,9 @@ html, body {
 .total-check-close {
   flex: none; border: 0; background: none; color: inherit;
   font-size: 1rem; line-height: 1; padding: 2px 4px; cursor: pointer;
+}
+
+/* Phones: 16px inputs stop iOS from zooming the page on focus, so pinch-zoom can stay on for everyone. */
+@media (pointer: coarse) {
+  .field input, .field textarea, .field select, .items-table input, .totals-row input { font-size: 16px; }
 }

@@ -95,7 +95,7 @@
 
   function tableHtml(rows) {
     if (!rows.length) return '<p class="mile-lb-empty">No times in this group yet.</p>';
-    return "<table>" + rows.map(function (row) {
+    return "<table>" + '<thead class="sr-only"><tr><th scope="col">Place</th><th scope="col">Name</th><th scope="col">Homeroom</th><th scope="col">Time or score</th></tr></thead>' + rows.map(function (row) {
       return '<tr><td class="rk">' + esc(String(row.place)) + '</td><td class="nm">' +
         esc(row.name) + '</td><td class="hr">' + esc(row.homeroom) +
         '</td><td class="t">' + esc(row.display) + "</td></tr>";

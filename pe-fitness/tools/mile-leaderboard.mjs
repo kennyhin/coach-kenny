@@ -397,6 +397,7 @@ function levelTable(rows) {
           <td class="t">${esc(row.display ?? row.time)}</td>
         </tr>`).join('');
   return `<table>
+        <thead class="sr-only"><tr><th scope="col">Place</th><th scope="col">Name</th><th scope="col">Homeroom</th><th scope="col">Time or score</th></tr></thead>
         ${body}
       </table>`;
 }

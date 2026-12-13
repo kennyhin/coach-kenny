@@ -38,7 +38,7 @@
     {
       "kind": "shot",
       "act": "access",
-      "img": "qr-coachkenny.png",
+      "img": "qr-coachkenny.webp",
       "eyebrow": "Open the hub",
       "title": "Scan coachkenny.org",
       "lede": "",
@@ -61,7 +61,7 @@
     {
       "kind": "shot",
       "act": "access",
-      "img": "open-the-schedule.png",
+      "img": "open-the-schedule.webp",
       "eyebrow": "From the hub",
       "title": "Open the rotation schedule",
       "lede": "",
