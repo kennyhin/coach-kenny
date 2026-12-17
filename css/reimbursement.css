@@ -639,3 +639,27 @@ html, body {
 @media (pointer: coarse) {
   .field input, .field textarea, .field select, .items-table input, .totals-row input { font-size: 16px; }
 }
+
+#passcode-dialog {
+  margin: auto;
+  width: min(24rem, calc(100% - 2rem));
+  border: 0;
+  border-top: 4px solid var(--slam-lime);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 16px 56px #0003;
+}
+#passcode-dialog::backdrop { background: #0009; }
+#passcode-dialog h2 { font: 1.3rem var(--font-display); }
+#passcode-description { margin: .5rem 0 1rem; white-space: pre-wrap; }
+#form-passcode {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--gray-400);
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+  font: inherit;
+}
+#passcode-error { color: var(--red-700); font-size: .9rem; }
+.unlock-actions { display: flex; gap: .5rem; margin-top: 1rem; }
+.unlock-actions button { flex: 1; min-height: 44px; }

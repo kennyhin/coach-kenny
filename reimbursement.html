@@ -134,6 +134,19 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<dialog id="passcode-dialog" role="dialog" aria-modal="true" aria-labelledby="passcode-title" aria-describedby="passcode-description">
+  <form>
+    <h2 id="passcode-title">Please enter passcode</h2>
+    <p id="passcode-description">Subscription starts at $5 a month.</p>
+    <input id="form-passcode" aria-label="Passcode" type="password" inputmode="numeric" autocomplete="off" autofocus>
+    <p id="passcode-error" role="alert"></p>
+    <div class="unlock-actions">
+      <button class="btn btn-outline" type="button" id="cancel-passcode">Cancel</button>
+      <button class="btn btn-primary" type="submit">Unlock</button>
+    </div>
+  </form>
+</dialog>
+<script src="assets/form-passcode.js"></script>
 <script src="assets/busy-button.js"></script>
 <script src="assets/form-pages.js"></script>
 <script src="assets/page-reader.js"></script>
@@ -1643,6 +1656,42 @@
     show('screen-receipt');
   }
 
+  const dialog = $('passcode-dialog');
+  const passcode = $('form-passcode');
+  let unlocked = false;
+  let pendingAction;
+  let attempt = 0;
+
+  function withPasscode(action) {
+    return function () {
+      if (unlocked) return action();
+      if (dialog.open) return;
+      pendingAction = action;
+      attempt++;
+      passcode.value = '';
+      $('passcode-error').textContent = '';
+      dialog.showModal();
+      passcode.focus();
+    };
+  }
+
+  $('cancel-passcode').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = async event => {
+    event.preventDefault();
+    const current = ++attempt;
+    const valid = await FormPasscode.checkPasscode(passcode.value);
+    if (!dialog.open || current !== attempt) return;
+    if (!valid) {
+      $('passcode-error').textContent = 'Incorrect passcode. Please try again.';
+      passcode.select();
+      return;
+    }
+    unlocked = true;
+    passcode.value = '';
+    dialog.close();
+    pendingAction();
+  };
+
   window.app = {
     onPhoto: onPhoto,
     removeReceiptFile: removeReceiptFile,
@@ -1650,8 +1699,8 @@
     nextFromReceipt: nextFromReceipt,
     stepBack: stepBack,
     stepNext: stepNext,
-    generatePDF: generatePDF,
-    sendToAD: sendToAD,
+    generatePDF: withPasscode(generatePDF),
+    sendToAD: withPasscode(sendToAD),
     resetAll: resetAll,
     skipOcrWait: skipOcrWait
   };
