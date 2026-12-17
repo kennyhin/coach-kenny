@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SLAM Nevada Coach Reimbursement</title>
-  <meta name="description" content="Fill out the SLAM Nevada coach reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
+  <title>SLAM Nevada Reimbursement</title>
+  <meta name="description" content="Fill out the SLAM Nevada reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
   <link rel="canonical" href="https://coachkenny.org/reimbursement.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Coach Kenny" />
-  <meta property="og:title" content="Coach Reimbursement — Coach Kenny" />
-  <meta property="og:description" content="Fill out the coach reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
+  <meta property="og:title" content="SLAM Nevada Reimbursement" />
+  <meta property="og:description" content="Fill out the SLAM Nevada reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
   <meta property="og:url" content="https://coachkenny.org/reimbursement.html" />
   <meta property="og:image" content="https://coachkenny.org/og/og-reimbursement.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Coach Reimbursement form by Coach Kenny, with the CK badge on a dark basketball court" />
+  <meta property="og:image:alt" content="SLAM Nevada reimbursement form with the CK badge" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Coach Reimbursement — Coach Kenny" />
-  <meta name="twitter:description" content="Fill out the coach reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
+  <meta name="twitter:title" content="SLAM Nevada Reimbursement" />
+  <meta name="twitter:description" content="Fill out the SLAM Nevada reimbursement form step by step: add your receipts, sign, and download the finished PDF." />
   <meta name="twitter:image" content="https://coachkenny.org/og/og-reimbursement.jpg" />
   <link rel="stylesheet" href="css/reimbursement.css" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -31,7 +31,7 @@
       <img src="/media/brand/slam-script-green-nevada-80.webp" srcset="/media/brand/slam-script-green-nevada-80.webp 1x, /media/brand/slam-script-green-nevada-160.webp 2x" width="40" height="27" alt="SLAM Nevada" />
       <div>
         <h1>SLAM Nevada Reimbursement</h1>
-        <p>Coach Reimbursement Form</p>
+        <p>Reimbursement Form</p>
       </div>
     </div>
   </header>
@@ -152,13 +152,12 @@
   var FORM_STEPS = [
     {
       title: 'Your Info',
-      sub: 'Receipts do not include your name — enter it here along with your team details.',
+      sub: 'Receipts do not include your name — enter it here.',
       container: 'rr-basic',
       fields: [
         { id: 'rr-date', label: 'Date', type: 'date' },
         { id: 'rr-name', label: 'Your Name', placeholder: 'First and last name', required: true },
-        { id: 'rr-sportteam', label: 'Sport Team', type: 'sportteam' },
-        { id: 'rr-position', label: 'Position', placeholder: 'Coach, Assistant Coach, etc.', required: true },
+        { id: 'rr-position', label: 'Position', placeholder: 'Teacher, Staff, Coach, etc.', required: true },
       ]
     },
     {
@@ -203,15 +202,6 @@
   var FP = window.CKFormPages;
 
   function $(id) { return document.getElementById(id); }
-
-  function buildSportTeam(vals) {
-    var parts = ['Slam'];
-    if (vals['rr-grade']) parts.push(vals['rr-grade']);
-    if (vals['rr-sport']) parts.push(vals['rr-sport']);
-    var base = parts.join(' ');
-    if (vals['rr-coach']) base += ' (' + vals['rr-coach'] + ')';
-    return base;
-  }
 
   function getStepIndex() {
     var screen = getVisibleScreen();
@@ -441,11 +431,7 @@
         return false;
       }
       if (!(STATE.values['rr-position'] || '').trim()) {
-        alert('Please enter your position (e.g. Head Coach).');
-        return false;
-      }
-      if (!(STATE.values['rr-sport'] || '').trim()) {
-        alert('Please enter your sport.');
+        alert('Please enter your position (e.g. Teacher, Staff, Coach).');
         return false;
       }
     }
@@ -1201,7 +1187,6 @@
     s.fields.forEach(function (def) {
       var f = document.createElement('div');
       f.className = 'field';
-      if (def.type === 'sportteam') f.style.gridColumn = '1 / -1';
 
       var lbl = document.createElement('label');
       lbl.htmlFor = def.id;
@@ -1209,49 +1194,6 @@
       if (STATE.values['_ocr_' + def.id]) lbl.textContent += ' (from receipt)';
       f.appendChild(lbl);
 
-      if (def.type === 'sportteam') {
-        var wrap = document.createElement('div');
-        wrap.className = 'composite-row';
-        var prefix = document.createElement('span');
-        prefix.className = 'composite-prefix';
-        prefix.textContent = 'Slam';
-        wrap.appendChild(prefix);
-
-        var gradeInp = document.createElement('input');
-        gradeInp.id = 'rr-grade';
-        gradeInp.placeholder = 'Grade (2-3)';
-        gradeInp.style.flex = '0 0 100px';
-        gradeInp.value = STATE.values['rr-grade'] || '';
-        wrap.appendChild(gradeInp);
-
-        var sportInp = document.createElement('input');
-        sportInp.id = 'rr-sport';
-        sportInp.placeholder = 'Sport';
-        sportInp.style.flex = '1';
-        sportInp.value = STATE.values['rr-sport'] || '';
-        wrap.appendChild(sportInp);
-
-        var coachInp = document.createElement('input');
-        coachInp.id = 'rr-coach';
-        coachInp.placeholder = 'Coach last name';
-        coachInp.style.flex = '1';
-        coachInp.value = STATE.values['rr-coach'] || '';
-        wrap.appendChild(coachInp);
-
-        f.appendChild(wrap);
-        var preview = document.createElement('div');
-        preview.className = 'field-hint';
-        var updatePreview = function () {
-          preview.innerHTML = 'Appears as: <strong>' + buildSportTeam({
-            'rr-grade': gradeInp.value, 'rr-sport': sportInp.value, 'rr-coach': coachInp.value
-          }) + '</strong>';
-        };
-        [gradeInp, sportInp, coachInp].forEach(function (inp) { inp.addEventListener('input', updatePreview); });
-        updatePreview();
-        f.appendChild(preview);
-        box.appendChild(f);
-        return;
-      }
 
       var el = document.createElement('input');
       el.type = def.type || 'text';
@@ -1530,12 +1472,10 @@
       catch (e) { /* signature embed failed — continue without */ }
     }
 
-    var sportTeam = buildSportTeam(v);
     plan.pages.forEach(function (sheet, si) {
       page = made.sheets[si];
       t(42, 647, formatPdfDate(v['rr-date']));
       t(120, 647, v['rr-name'], 9);
-      t(246, 647, sportTeam, 9);
       t(462, 647, v['rr-position'], 9);
       FP.drawPageLabel(page, font, sheet.number, sheet.count, grey);
 
@@ -1671,7 +1611,7 @@
         showDownloadMessage('error', 'Not attached: ' + result.receiptWarning);
       }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Coach Reimbursement', text: 'Please send this to ' + AD_EMAIL });
+        await navigator.share({ files: [file], title: 'Reimbursement Form', text: 'Please send this to ' + AD_EMAIL });
         if (!result.receiptWarning) showDownloadMessage('ok', 'Share sheet opened.');
       } else {
         downloadBytes(result.bytes, result.filename, null);
