@@ -8,7 +8,7 @@ body {
     Helvetica,
     sans-serif;
   color: #202338;
-  background: #f8fafc;
+  background: #eef2f6;
 }
 button,
 input {
@@ -48,7 +48,7 @@ header,
 header {
   padding: 13px 3.4%;
   background: white;
-  border-bottom: 1px solid #dde0e9;
+  border-bottom: 1px solid #cbd5e1;
   flex-wrap: wrap;
 }
 .brand {
@@ -72,7 +72,7 @@ header {
 .seg {
   display: inline-flex;
   background: #f0f1f6;
-  border-radius: 9px;
+  border-radius: 999px;
   padding: 4px;
 }
 .seg button {
@@ -80,15 +80,12 @@ header {
   background: transparent;
   border: 1px solid transparent;
   color: #555b70;
+  border-radius: 999px;
 }
 .seg button[aria-pressed="true"] {
-  background: white;
-  color: #3631a4;
-  border-color: #dddfe9;
+  background: #4f46e5;
+  color: white;
   box-shadow: 0 1px 3px #20233812;
-}
-.views {
-  margin-left: auto;
 }
 main {
   max-width: 1600px;
@@ -130,16 +127,25 @@ small,
 .card,
 aside {
   background: white;
-  border: 1px solid #dadee8;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
   border-radius: 14px;
   overflow: hidden;
 }
 .card {
-  padding: 19px 22px;
+  --card-y: 19px;
+  --card-x: 22px;
+  padding: var(--card-y) var(--card-x);
   margin-bottom: 15px;
 }
+.sectionhead,
+.previewhead {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
 .sectionhead {
-  margin-bottom: 15px;
+  padding: 14px var(--card-x);
+  margin: calc(-1 * var(--card-y)) calc(-1 * var(--card-x)) 15px;
 }
 h2 {
   font-size: 17px;
@@ -236,7 +242,7 @@ label {
 }
 input {
   width: 100%;
-  border: 1px solid #d5d9e3;
+  border: 1px solid #cbd5e1;
   border-radius: 7px;
   background: white;
   padding: 8px 10px;
@@ -257,12 +263,12 @@ th {
   color: #545b6b;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: #f4f5f9;
+  background: #eef2f6;
 }
 th,
 td {
   padding: 6px;
-  border-bottom: 1px solid #e2e4ec;
+  border-bottom: 1px solid #e2e8f0;
 }
 td input {
   margin: 0;
@@ -331,7 +337,7 @@ aside {
   padding: 15px 19px;
 }
 .stage {
-  background-color: #e9ebf3;
+  background-color: #dce3ec;
   background-image: radial-gradient(#c8ccdb 0.8px, transparent 0.9px);
   background-size: 10px 10px;
   padding: 22px;
@@ -343,7 +349,8 @@ aside {
   aspect-ratio: 8.5/11;
   background: white;
   color: #222;
-  box-shadow: 0 3px 13px #33374d20;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+  outline: 1px solid #cbd5e1;
   container-type: inline-size;
 }
 .pager {
@@ -352,18 +359,6 @@ aside {
 }
 .pager button {
   padding: 3px 10px;
-}
-.full .editor {
-  display: none;
-}
-.full .grid {
-  display: block;
-}
-.full aside {
-  position: static;
-}
-.full .paper {
-  width: min(100%, max(460px, calc((100vh - 340px) * 0.773)));
 }
 dialog {
   width: min(400px, 90vw);
@@ -404,9 +399,6 @@ dialog .tools {
   aside {
     position: static;
   }
-  .views {
-    margin: 0;
-  }
   .hero h1 {
     font-size: 28px;
   }
@@ -417,7 +409,8 @@ dialog .tools {
     flex-wrap: wrap;
   }
   .card {
-    padding: 16px;
+    --card-x: 16px;
+    --card-y: 16px;
   }
 }
 header {
@@ -437,14 +430,15 @@ select {
   display: block;
   width: 100%;
   background: white;
-  border: 1px solid #d5d9e3;
+  border: 1px solid #cbd5e1;
   border-radius: 7px;
   margin-top: 4px;
   padding: 7px;
   color: inherit;
 }
-.seg button[aria-pressed="true"] {
-  color: #4f46e5;
+input:focus,
+select:focus {
+  border-color: #4f46e5;
 }
 .pill:not(.neutral)::before {
   content: "● ";
@@ -460,6 +454,11 @@ select {
 }
 .fields > * {
   min-width: 0;
+}
+@media (max-width: 880px) {
+  button {
+    min-width: 44px;
+  }
 }
 @media (max-width: 500px) {
   header {
