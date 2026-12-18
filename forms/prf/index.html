@@ -22,9 +22,6 @@
           Review supporting documents, edit your items, and prepare your form.
         </p>
       </div>
-      <button class="primary" id="generate">
-        Generate Official PDF &nbsp; ↗
-      </button>
     </div>
     <div class="grid">
       <div class="editor">
@@ -104,6 +101,15 @@
           </p>
           <canvas id="pad" width="700" height="100"></canvas>
         </section>
+        <footer class="card form-actions">
+          <div>
+            <strong>Total <span id="total"></span></strong>
+            <p class="quiet">Review the preview, then generate your PDF.</p>
+          </div>
+          <button class="primary" id="generate">
+            Generate Official PDF &nbsp; ↗
+          </button>
+        </footer>
       </div>
       <aside>
         <div class="bar previewhead">
