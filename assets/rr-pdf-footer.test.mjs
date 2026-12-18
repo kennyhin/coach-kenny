@@ -30,8 +30,8 @@ test('reimbursement_continuation.pdf has no signature block and no For Official 
   assert.ok(/Slam Reimbursement Request/.test(t) && /Total/.test(t) && /Amount/.test(t));
 });
 
-test('both reimbursement PDF builders pass the continuation template to createSheetDoc', () => {
-  for (const f of ['reimbursement.html', 'receipt.html']) {
+test('legacy receipt builder pass the continuation template to createSheetDoc', () => {
+  for (const f of ['receipt.html']) {
     const h = readFileSync(f, 'utf8');
     assert.ok(h.includes('templates/reimbursement_continuation.pdf'), f);
     assert.ok(/createSheetDoc\(PDFLib, templateBytes, (plan\.pages\.length|sheetCount), continuationBytes\)/.test(h), f);

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Formdesk · Finance workspace</title>
+  <link rel="stylesheet" href="/forms/app.css" />
+
+  <header>
+    <div class="brand"><span class="logo">CK</span>Formdesk</div>
+    <nav class="seg" aria-label="Form">
+      <button id="prf">Purchase Request (PRF)</button
+      ><button id="reimb">Reimbursement Form</button>
+    </nav>
+    <nav class="seg views" aria-label="View">
+      <button id="split">Split Workspace</button
+      ><button id="full">Full Printable PDF Sheet</button>
+    </nav>
+  </header>
+  <main>
+    <div class="crumb">Finance workspace &nbsp; / &nbsp; Forms</div>
+    <div class="hero">
+      <div>
+        <h1 id="title"></h1>
+        <p class="quiet">
+          Review supporting documents, edit your items, and prepare your form.
+        </p>
+      </div>
+      <button class="primary" id="generate">
+        Generate Official PDF &nbsp; ↗
+      </button>
+    </div>
+    <div class="grid">
+      <div class="editor">
+        <section class="card">
+          <div class="sectionhead">
+            <i class="icon" data-i="clip"></i>
+            <h2>Supporting documents</h2>
+            <small id="count"></small>
+          </div>
+          <button class="drop" id="drop">
+            <i class="icon" data-i="upload"></i
+            ><span
+              ><strong>Drop files here or <em>browse files</em></strong
+              ><small>PDF, HEIC or image · Up to 15 pages combined</small></span
+            ></button
+          ><input
+            hidden
+            type="file"
+            multiple
+            accept="image/*,.heic,.heif,application/pdf"
+            id="picker"
+          />
+          <div id="files"></div>
+        </section>
+        <section class="card">
+          <div class="sectionhead">
+            <i class="icon" data-i="person"></i>
+            <h2>Request details</h2>
+          </div>
+          <div class="fields" id="fields"></div>
+        </section>
+        <section class="card">
+          <div class="sectionhead">
+            <i class="icon" data-i="list"></i>
+            <h2>Line items</h2>
+            <button class="end" id="sample">Load sample</button>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Qty</th>
+                  <th>Unit ($)</th>
+                  <th>Amount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="tools">
+            <button id="add">＋ Add item</button><strong id="subtotal"></strong>
+          </div>
+          <div id="extra" hidden>
+            <div class="tax">
+              <small id="includedNote"></small
+              ><label
+                ><input id="inclusive" type="checkbox" role="switch" /> Item
+                prices include tax</label
+              >
+              <p>
+                <label
+                  >Tax ($)<input id="tax" type="number" min="0" step=".01"
+                /></label>
+              </p>
+            </div>
+          </div>
+        </section>
+        <section class="card" id="signature" hidden>
+          <div class="bar">
+            <h2>Requester signature</h2>
+            <button id="clear">Clear</button>
+          </div>
+          <p class="quiet">
+            Draw your signature below or sign the printed sheet.
+          </p>
+          <canvas id="pad" width="700" height="100"></canvas>
+        </section>
+      </div>
+      <aside>
+        <div class="bar previewhead">
+          <h2><i data-i="paper"></i> &nbsp;Document preview</h2>
+          <span class="pill">Live preview</span>
+        </div>
+        <div class="bar pager">
+          <small>US Letter · 8.5 × 11 in</small>
+          <div>
+            <button id="prev" aria-label="Previous page">‹</button>
+            <span id="pageNum"></span>
+            <button id="next" aria-label="Next page">›</button>
+          </div>
+        </div>
+        <div class="stage"><article class="paper" id="paper"></article></div>
+      </aside>
+    </div>
+  </main>
+  <dialog role="dialog" aria-modal="true" id="gate" aria-labelledby="gateTitle">
+    <form id="unlock">
+      <span class="icon" data-i="lock"></span>
+      <h2 id="gateTitle">Please enter passcode</h2>
+      <p style="white-space: pre-wrap">Subscription starts at $5 a month.</p>
+      <label
+        >Passcode<input
+          type="password"
+          inputmode="numeric"
+          required
+          id="code"
+          autocomplete="off"
+          autofocus
+      /></label>
+      <p id="error" role="alert" hidden>
+        Incorrect passcode. Please try again.
+      </p>
+      <div class="tools">
+        <button type="button" id="cancel">Cancel</button
+        ><button class="primary">Unlock</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"
+  ></script>
+  <script defer src="/assets/form-passcode.js"></script>
+  <script defer src="/assets/form-pages.js"></script>
+  <script defer src="/assets/page-reader.js"></script>
+  <script defer src="/forms/pdf-builder.js"></script>
+  <script defer src="/forms/app.js"></script>
+</html>
