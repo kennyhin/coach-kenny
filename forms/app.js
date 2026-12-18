@@ -99,7 +99,9 @@ function preview() {
   $("pageNum").textContent = `Page ${d.page + 1} of ${count}`;
   $("prev").disabled = !d.page;
   $("next").disabled = d.page === count - 1;
-  $("subtotal").textContent = "Subtotal " + money(computeTotals(d).subtotal);
+  const totals = computeTotals(d);
+  $("subtotal").textContent = "Subtotal " + money(totals.subtotal);
+  $("total").textContent = money(totals.total);
 }
 let building = false;
 function files() {

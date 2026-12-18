@@ -138,6 +138,22 @@ aside {
   padding: var(--card-y) var(--card-x);
   margin-bottom: 15px;
 }
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.form-actions strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.form-actions p {
+  margin: 4px 0 0;
+}
+.form-actions button {
+  min-height: 44px;
+}
 .sectionhead,
 .previewhead {
   background: #f8fafc;
@@ -461,6 +477,10 @@ select:focus {
   }
 }
 @media (max-width: 500px) {
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
   header {
     padding: 6px 3%;
   }

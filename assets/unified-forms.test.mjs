@@ -36,6 +36,24 @@ test("all Pages routes share the app and the legacy links resolve", () => {
     assert.match(html, /Subscription starts at \$5 a month\./);
   }
 });
+test("the only generate button is in the editor footer after the signature", () => {
+  for (const path of [
+    "forms/index.html",
+    "forms/prf/index.html",
+    "forms/reimbursement/index.html",
+  ]) {
+    const html = read(path);
+    assert.equal(html.match(/\bid="generate"/g)?.length, 1, path);
+    const hero = html.slice(html.indexOf('<div class="hero">'), html.indexOf('<div class="grid">'));
+    assert.ok(hero.includes('id="title"'), path);
+    assert.doesNotMatch(hero, /id="generate"/, path);
+    assert.match(
+      html,
+      /id="signature"[^>]*>[^]*?<\/section>\s*<footer\b[^>]*>[^]*?<button class="primary" id="generate">[^]*?<\/footer>\s*<\/div>\s*<aside>/,
+      path,
+    );
+  }
+});
 test("general finance branding and passcode hygiene", async () => {
   const source = [
     "forms/app.js",
