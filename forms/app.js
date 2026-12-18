@@ -206,14 +206,19 @@ function updateFromPages(d) {
         0,
       );
     entries.forEach((e) =>
-      e.value.line_items.forEach((r, i) =>
+      e.value.line_items.forEach((r, i) => {
+        if (
+          CKFormPages.isNonItemRow(r.description, r.total, r.unit_price) ||
+          (!Number(r.total) && !Number(r.unit_price) && CKFormPages.isDateOrPeriod(r.description))
+        )
+          return;
         item(
           [e.fileIndex, e.pageNumber, i].join("/"),
           r.description,
           r.qty,
           r.unit_price,
-        ),
-      ),
+        );
+      }),
     );
   }
   d.items = [...manual, ...parsed];
