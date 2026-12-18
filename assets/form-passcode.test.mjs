@@ -22,6 +22,6 @@ test('fallback matches Web Crypto across SHA-256 block boundaries', async () => 
 test('unified output checks the shared gate before building the PDF', () => {
   const js = readFileSync(new URL('../forms/app.js', import.meta.url), 'utf8');
   assert.match(js, /await window\.FormPasscode\.checkPasscode\(val\)/);
-  assert.match(js, /if\s*\(!unlocked\s*\|\|/);
+  assert.match(js, /if \(!required\) return download\(\);/);
   assert.match(js, /await FormdeskPdf\.buildPdfBytes/);
 });

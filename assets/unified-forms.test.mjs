@@ -32,8 +32,9 @@ test("all Pages routes share the app and the legacy links resolve", () => {
       "/forms/app.js",
     ])
       assert.ok(html.includes(asset));
-    assert.match(html, /Please enter passcode/);
-    assert.doesNotMatch(html, /subscription|\$5 a month/i);
+    const dialog = html.match(/<dialog\b[^>]*\bid="gate"[^>]*>[\s\S]*?<\/dialog>/)?.[0] ?? "";
+    assert.match(dialog, /<h2[^>]*>Please enter passcode<\/h2>/);
+    assert.match(dialog, /Subscription starts at \$5 a month\./);
   }
 });
 test("the only generate button is in the editor footer after the signature", () => {
