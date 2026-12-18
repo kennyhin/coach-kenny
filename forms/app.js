@@ -78,8 +78,8 @@ function preview() {
         return `<line x1="${c.x}" x2="${c.end}" y1="${c.y}" y2="${c.y}" stroke="currentColor" stroke-width="${c.weight}"/>`;
       if (c.type === "fill")
         return `<rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" fill="#efefef"/>`;
-      if (c.type === "signature")
-        return `<image href="${d.sig}" x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}"/>`;
+      if (c.type === "signature" || c.type === "image")
+        return `<image href="${c.type === "image" ? c.src : d.sig}" x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}"/>`;
       const family = ["title", "serifBold"].includes(c.font)
           ? "Times New Roman"
           : "Arial",

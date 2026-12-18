@@ -57,7 +57,12 @@
       });
     const rule = (y, x = margin, end = right, weight = 0.75) =>
       commands.push({ type: "rule", x, end, y, weight });
-    text("CK   /   FINANCE OFFICE", margin, 46, 10, "bold");
+    const logoHeight = 28, logoWidth = logoHeight * 900 / 1020;
+    commands.push({
+      type: "image", src: "/slam-bull.png", x: margin, y: 28,
+      width: logoWidth, height: logoHeight,
+    });
+    text("SLAM! Nevada", margin + logoWidth + 6, 46, 10, "bold");
     text(prf ? "FORM PRF" : "FORM RMB", right, 46, 10, "bold", 100, "right");
     rule(58, margin, right, 1.5);
     text(
@@ -206,6 +211,7 @@
       fonts[key] = await doc.embedFont(StandardFonts[name]);
     const ink = rgb(17 / 255, 24 / 255, 39 / 255),
       sig = draft.sig && (await doc.embedPng(draft.sig));
+    const images = new Map();
     for (const index of paginateRows(draft.kind, draft.items).keys()) {
       const page = doc.addPage([612, 792]);
       for (const c of layout(draft, index)) {
@@ -245,13 +251,30 @@
             height: c.height,
             color: rgb(239 / 255, 239 / 255, 239 / 255),
           });
-        else
-          page.drawImage(sig, {
+        else if (c.type === "image" || c.type === "signature") {
+          let image = sig;
+          if (c.type === "image") {
+            if (!images.has(c.src)) {
+              let embedded = null;
+              try {
+                const response = await fetch(c.src);
+                if (response.ok)
+                  embedded = await doc.embedPng(await response.arrayBuffer());
+              } catch {
+                // The form can still be printed with its text header.
+              }
+              images.set(c.src, embedded);
+            }
+            image = images.get(c.src);
+          }
+          if (!image) continue;
+          page.drawImage(image, {
             x: c.x,
             y: y - c.height,
             width: c.width,
             height: c.height,
           });
+        }
       }
     }
     for (const file of draft.files) {
