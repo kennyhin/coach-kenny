@@ -58,7 +58,6 @@ function route() {
     : "prf";
 }
 let kind = route(),
-  expanded = false,
   timer,
   unlocked = false;
 const s = () => drafts[kind];
@@ -390,13 +389,8 @@ $("add").onclick = () => {
 function render() {
   const d = s(),
     rr = kind === "reimbursement";
-  ["prf", "reimb", "split", "full"].forEach((id, i) =>
-    $(id).setAttribute(
-      "aria-pressed",
-      String([!rr, rr, !expanded, expanded][i]),
-    ),
-  );
-  document.body.classList.toggle("full", expanded);
+  $("prf").setAttribute("aria-pressed", String(!rr));
+  $("reimb").setAttribute("aria-pressed", String(rr));
   $("title").textContent = rr ? "Reimbursement Form" : "Purchase Request";
   const labels = [
     rr ? "Requester Name" : "Requester (Staff Member)",
@@ -484,14 +478,6 @@ $("prf").onclick = () => switchTab("prf");
 $("reimb").onclick = () => switchTab("reimbursement");
 window.onpopstate = () => {
   kind = route();
-  render();
-};
-$("split").onclick = () => {
-  expanded = false;
-  render();
-};
-$("full").onclick = () => {
-  expanded = true;
   render();
 };
 $("prev").onclick = () => {
