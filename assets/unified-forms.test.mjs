@@ -33,7 +33,7 @@ test("all Pages routes share the app and the legacy links resolve", () => {
     ])
       assert.ok(html.includes(asset));
     assert.match(html, /Please enter passcode/);
-    assert.match(html, /Subscription starts at \$5 a month\./);
+    assert.doesNotMatch(html, /subscription|\$5 a month/i);
   }
 });
 test("the only generate button is in the editor footer after the signature", () => {
