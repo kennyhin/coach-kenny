@@ -526,7 +526,7 @@ $("clear").onclick = () => {
   preview();
 };
 async function download() {
-  if (!unlocked || $("generate").disabled) return;
+  if ($("generate").disabled) return;
   building = true;
   $("generate").disabled = true;
   try {
@@ -557,8 +557,26 @@ async function download() {
     files();
   }
 }
-$("generate").onclick = () => {
+const usageStatus = (async () => {
+  try {
+    const response = await fetch("https://prf-app.vercel.app/api/usage-status", {
+      signal: AbortSignal.timeout(5000),
+      cache: "no-store",
+    });
+    return response.ok && (await response.json())?.gateRequired === true;
+  } catch {
+    return false;
+  }
+})();
+
+$("generate").onclick = async () => {
   if (unlocked) return download();
+  const required = await Promise.race([
+    usageStatus,
+    new Promise((resolve) => setTimeout(() => resolve(false), 2000)),
+  ]);
+  if (!required) return download();
+  if ($("generate").disabled || $("gate").open) return;
   $("error").hidden = true;
   $("gate").showModal();
 };
