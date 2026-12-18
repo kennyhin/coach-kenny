@@ -424,6 +424,40 @@
     return 'drop';                                   // subtotal / tax / total
   }
 
+  // ── Non-item rows (defense in depth; mirrors prf-app line-item-guards) ───
+  // Payment-history / payment-method rows ("Mastercard - 2826", "Receipt number").
+  var PAYMENT_CARD_RE = /^(visa|mastercard|master\s+card|amex|american\s+express|discover|paypal|apple\s+pay|google\s+pay|link|bank|ach|debit(\s+card)?|credit(\s+card)?)\b.*(\d{4}|ending|\*{2,}|[\u2022\u00b7]{2,})/i;
+  var PAYMENT_LABEL_RE = /^(payment\s+history|payment\s+method|amount\s+paid|receipt\s+(number|no\.?|#)|paid\s+(with|by)|card\s+ending)\b/i;
+  function isPaymentRow(desc) {
+    var s = String(desc == null ? '' : desc).replace(/\s+/g, ' ').trim();
+    return !!s && (PAYMENT_CARD_RE.test(s) || PAYMENT_LABEL_RE.test(s));
+  }
+  // Summary labels only when the whole description IS the label.
+  var SUMMARY_ROW_RE = /^(subtotal|sub-total|(grand|order|payment|invoice|net)\s+total|total(\s+(before|excluding|excl\.?|after)\s+tax|\s+due)?|amount\s+(paid|due|charged)|balance(\s+due)?)\s*:?$/i;
+  function isSummaryRow(desc) {
+    return SUMMARY_ROW_RE.test(String(desc == null ? '' : desc).replace(/\s+/g, ' ').trim());
+  }
+  // Description that is ONLY a date or date range ("Dec 17, 2026\u2013Jan 17, 2027").
+  var MONTH_RE = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+  var ONE_DATE = '(?:' + MONTH_RE + '\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{1,2}\\s+' + MONTH_RE + '(?:,?\\s*\\d{4})?|\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})';
+  var DATE_SEP = '(?:\\s*[-\u2013\u2014\u2212~]\\s*|\\s+(?:to|through|thru)\\s+)';
+  var DATE_ONLY_RE = new RegExp('^(?:(?:billing|service|subscription|coverage|invoice)?\\s*period\\s*:?\\s*)?\\(?' + ONE_DATE + '(?:' + DATE_SEP + ONE_DATE + ')?\\)?$', 'i');
+  function isDateOrPeriod(desc) {
+    var s = String(desc == null ? '' : desc).replace(/\s+/g, ' ').trim();
+    return !!s && DATE_ONLY_RE.test(s);
+  }
+  // True for a row that must never become a form line: blank (no description
+  // and no non-zero money), payment-history, or summary rows. Date-only rows
+  // are handled by the caller (they need to know whether money is present).
+  function isNonItemRow(desc, money1, money2) {
+    var d = String(desc == null ? '' : desc).replace(/\s+/g, ' ').trim();
+    if (!d) {
+      var a = parseMoney(money1), b = parseMoney(money2);
+      return !(a != null && a !== 0) && !(b != null && b !== 0);
+    }
+    return isPaymentRow(d) || isSummaryRow(d);
+  }
+
   function copyRow(it) {
     var row = {};
     for (var k in it) if (Object.prototype.hasOwnProperty.call(it, k)) row[k] = it[k];
@@ -473,14 +507,18 @@
         if (!it) return;
         var x = itemRow(it);
         var row = x.row;
+        var noMoney = isBlank(row.amount) && isBlank(row.unit_price);
+        if (isNonItemRow(row.desc, row.amount, row.unit_price)) return;
+        if (noMoney && isDateOrPeriod(row.desc)) return;   // billing-period sub-line
         var kind = labelRowKind(row.desc);
         if (kind) {
           if (kind !== 'drop') extraAdj.push({ desc: row.desc, amount: row.amount, kind: kind });
           return;
         }
-        var noMoney = isBlank(row.amount) && isBlank(row.unit_price);
-        var fragment = pi > 0 && prev && noMoney &&
-          (x.flagged || (ii === 0 && !x.prefixed));
+        // A fragment follows an earlier item: flagged continues_previous
+        // (same page or across a page break), or a later page's first item.
+        var fragment = prev && noMoney &&
+          (x.flagged || (pi > 0 && ii === 0 && !x.prefixed));
         if (fragment) {
           var tail = String(row.desc || '').replace(/\s+/g, ' ').trim();
           if (tail) prev.desc = String(prev.desc || '').replace(/\s+$/, '') + ' ' + tail;
@@ -987,6 +1025,8 @@
     formatDollars: formatDollars,
     lineTotalCents: lineTotalCents,
     cleanItems: cleanItems,
+    isNonItemRow: isNonItemRow,
+    isDateOrPeriod: isDateOrPeriod,
     planPrfPages: planPrfPages,
     planRrPages: planRrPages,
     rateCents: rateCents,
