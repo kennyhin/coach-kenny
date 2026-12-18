@@ -9,8 +9,8 @@ const read = (path) =>
 test("all Pages routes share the app and the legacy links resolve", () => {
   const home = read("index.html"),
     redirect = read("reimbursement.html");
-  assert.match(home, /href="\/forms\/prf"/);
-  assert.match(home, /href="\/forms\/reimbursement"/);
+  assert.equal(home.match(/<a\b[^>]*\shref="\/forms"/g)?.length, 1);
+  assert.doesNotMatch(home, /href="\/forms\/(?:prf|reimbursement)\/?"/);
   assert.match(redirect, /0;url=\/forms\/reimbursement/);
   assert.match(
     redirect,
@@ -89,9 +89,16 @@ for (const [kind, limit] of [
       FormdeskPdf.paginateRows(kind, items).map((s) => s.length),
       [limit, 1],
     );
-    const sheets = [0, 1].map((i) =>
-      FormdeskPdf.layout(d, i).map((c) => c.value ?? c.type),
-    );
+    const sheets = [0, 1].map((i) => {
+      const commands = FormdeskPdf.layout(d, i);
+      const header = commands.filter((c) => c.y < 58);
+      const logo = header.find((c) => c.type === "image");
+      assert.equal(logo?.src, "/slam-bull.png");
+      assert.ok(logo.y + logo.height < 58 - 0.75);
+      assert.ok(header.some((c) => c.value === "SLAM! Nevada"));
+      assert.ok(!header.some((c) => /FINANCE OFFICE/i.test(c.value)));
+      return commands.map((c) => c.value ?? c.type);
+    });
     for (const value of kind === "prf"
       ? ["Shipping", "Total"]
       : [
