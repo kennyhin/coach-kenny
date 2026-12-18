@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-for (const f of ['reimbursement.html', 'receipt.html']) {
+for (const f of ['receipt.html']) {
   test(`${f}: no Tesseract fallback is wired in`, () => {
     const h = read(f);
     assert.equal(/tesseract\.js/.test(h), false, 'tesseract script tag');
@@ -20,3 +20,10 @@ for (const f of ['reimbursement.html', 'receipt.html']) {
     assert.ok(/if \((entries\.length|anyRead)\)/.test(h));
   });
 }
+
+test('unified reader keeps successful pages and gives manual recovery guidance', () => {
+  const js = read('forms/app.js');
+  assert.match(js, /u\.result\s*\|\|/);
+  assert.match(js, /Retry or enter its items by hand/);
+  assert.doesNotMatch(js, /tesseract/i);
+});

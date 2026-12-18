@@ -821,6 +821,21 @@
     }, extra || {});
   }
 
+  async function prepareUpload(file, remaining = 15) {
+    var units = await expandFilesToPages([file], browserDeps());
+    try {
+      if (units.length > remaining) throw new Error('Supporting documents exceed 15 pages.');
+      var pages = [];
+      for (var unit of units) {
+        var blob = await unit.getBlob();
+        var tiles = unit.kind === 'pdf' ? null : await tileImage(blob);
+        pages.push(...(tiles || [blob]));
+        if (pages.length > remaining) throw new Error('Supporting documents exceed 15 pages.');
+      }
+      return pages;
+    } finally { units.release(); }
+  }
+
   function browserDeps() {
     return { openPdf: openPdf, convertHeic: convertHeic, prepareImage: prepareImage };
   }
@@ -968,6 +983,7 @@
     tileImage: tileImage,
     browserReaderConfig: browserReaderConfig,
     tesseractText: tesseractText,
+    prepareUpload: prepareUpload,
     browserDeps: browserDeps,
     mountStatus: mountStatus
   };

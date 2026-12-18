@@ -19,10 +19,9 @@ test('fallback matches Web Crypto across SHA-256 block boundaries', async () => 
   }
 });
 
-test('both reimbursement output buttons call gated actions', () => {
-  const html = readFileSync(new URL('../reimbursement.html', import.meta.url), 'utf8');
-  for (const action of ['generatePDF', 'sendToAD']) {
-    assert.ok(html.includes('onclick="app.' + action + '()"'));
-    assert.ok(html.includes(action + ': withPasscode(' + action + ')'));
-  }
+test('unified output checks the shared gate before building the PDF', () => {
+  const js = readFileSync(new URL('../forms/app.js', import.meta.url), 'utf8');
+  assert.match(js, /await window\.FormPasscode\.checkPasscode\(val\)/);
+  assert.match(js, /if\s*\(!unlocked\s*\|\|/);
+  assert.match(js, /await FormdeskPdf\.buildPdfBytes/);
 });
