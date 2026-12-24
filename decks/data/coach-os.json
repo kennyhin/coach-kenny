@@ -45,7 +45,7 @@
       "steps": [
         {
           "h": "Point your camera at the code",
-          "b": "Or type <b>athleticsos.io/coach</b>."
+          "b": "Or type <b>athleticloop.com/coach</b>."
         },
         {
           "h": "Enter your team PIN",
@@ -107,7 +107,7 @@
           "b": "Check with the athletic director &mdash; PINs are issued per team."
         }
       ],
-      "note": "Save athleticsos.io/coach to your phone's home screen and it opens like an app."
+      "note": "Save athleticloop.com/coach to your phone's home screen and it opens like an app."
     },
     {
       "kind": "grid",
@@ -371,7 +371,7 @@
         {
           "k": "Every day",
           "items": [
-            "athleticsos.io/coach &mdash; three-digit PIN.",
+            "athleticloop.com/coach &mdash; three-digit PIN.",
             "Save it to your phone&rsquo;s home screen.",
             "Roster is home. Tabs across the top for everything else.",
             "Check <b>Schedule</b> for practice and game changes."

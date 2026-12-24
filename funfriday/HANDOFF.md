@@ -2,7 +2,7 @@
 
 Staff flyer: **https://coachkenny.org/funfriday**  
 Source file: `funfriday/index.html` in `kennyhin/coach-kenny` (GitHub Pages → coachkenny.org).  
-Do **not** put this on athleticsos.io. That site is sports only.
+Do **not** put this on athleticloop.com. That site is sports only.
 
 ---
 
